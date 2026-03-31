@@ -378,7 +378,9 @@ function ResultsPhase({
     switch (ooo.win_reason) {
       case "survived": return "The Odd One Out survived the timer!";
       case "guessed_location": return `The Odd One Out correctly guessed "${ooo.location}"!`;
-      case "voted_out": return "Players successfully voted out the Odd One Out!";
+      case "voted_out": return spyWon
+        ? "The wrong player was voted out — Odd One Out escapes!"
+        : "Players successfully voted out the Odd One Out!";
       case "wrong_guess": return `The Odd One Out guessed wrong${ooo.spy_guess ? ` ("${ooo.spy_guess}")` : ""}!`;
       default: return "";
     }
@@ -553,16 +555,10 @@ export default function OddOneOutPage() {
     const playerId = localStorage.getItem("playerId");
     setMyId(playerId);
 
-    async function load() {
-      const { data: gameData } = await supabase.from("games").select().eq("code", code).single();
-      if (!gameData || gameData.game_type !== "oddoneout") { router.push("/"); return; }
-      setGame(gameData);
-      const { data: playerData } = await supabase.from("players").select().eq("game_id", gameData.id);
-      setPlayers(playerData || []);
-      setLoading(false);
-    }
-
-    load();
+    // Player channel is set up inside load() once we have the game ID,
+    // so we can add a game_id filter and avoid receiving unrelated updates.
+    let playerChannel: ReturnType<typeof supabase.channel> | null = null;
+    let poll: ReturnType<typeof setInterval> | null = null;
 
     const gameChannel = supabase
       .channel(`ooo-game-${code}`)
@@ -576,26 +572,38 @@ export default function OddOneOutPage() {
       })
       .subscribe((status) => setConnected(status === "SUBSCRIBED"));
 
-    const playerChannel = supabase
-      .channel(`ooo-players-${code}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "players" }, (payload) => {
-        setPlayers((prev) => prev.map((p) => p.id === payload.new.id ? (payload.new as Player) : p));
-      })
-      .subscribe();
+    async function load() {
+      const { data: gameData } = await supabase.from("games").select().eq("code", code).single();
+      if (!gameData || gameData.game_type !== "oddoneout") { router.push("/"); return; }
+      setGame(gameData);
+      const { data: playerData } = await supabase.from("players").select().eq("game_id", gameData.id);
+      setPlayers(playerData || []);
+      setLoading(false);
 
-    const poll = setInterval(async () => {
-      const { data: gd } = await supabase.from("games").select().eq("code", code).single();
-      if (!gd) return;
-      if (gd.status === "waiting") { router.push(`/lobby/${code}`); return; }
-      setGame(gd);
-      const { data: pd } = await supabase.from("players").select().eq("game_id", gd.id);
-      if (pd) setPlayers(pd);
-    }, 3000);
+      // Set up player subscription with game_id filter now that we have the ID.
+      playerChannel = supabase
+        .channel(`ooo-players-${code}`)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "players", filter: `game_id=eq.${gameData.id}` }, (payload) => {
+          setPlayers((prev) => prev.map((p) => p.id === payload.new.id ? (payload.new as Player) : p));
+        })
+        .subscribe();
+
+      poll = setInterval(async () => {
+        const { data: gd } = await supabase.from("games").select().eq("code", code).single();
+        if (!gd) return;
+        if (gd.status === "waiting") { router.push(`/lobby/${code}`); return; }
+        setGame(gd);
+        const { data: pd } = await supabase.from("players").select().eq("game_id", gd.id);
+        if (pd) setPlayers(pd);
+      }, 3000);
+    }
+
+    load();
 
     return () => {
       supabase.removeChannel(gameChannel);
-      supabase.removeChannel(playerChannel);
-      clearInterval(poll);
+      if (playerChannel) supabase.removeChannel(playerChannel);
+      if (poll) clearInterval(poll);
     };
   }, [code, router]);
 
@@ -631,13 +639,6 @@ export default function OddOneOutPage() {
     return (data?.oddoneout_state as OddOneOutState) ?? null;
   }, [game]);
 
-  async function updateState(patch: Partial<OddOneOutState>) {
-    if (!game || !ooo) return;
-    await supabase.from("games").update({
-      oddoneout_state: { ...ooo, ...patch },
-    }).eq("id", game.id);
-  }
-
   // ── Timer expired → spy wins ────────────────────────────────────────────────
 
   async function handleTimerExpired() {
@@ -662,21 +663,24 @@ export default function OddOneOutPage() {
   async function handleRoleReady() {
     if (!myId || !game) return;
     setSubmitting(true);
-    const fresh = await fetchFresh();
+
+    // Use the RPC for an atomic append — prevents two simultaneous clicks from
+    // overwriting each other's ready state.
+    await supabase.rpc("ooo_mark_ready", { p_game_id: game.id, p_player_id: myId });
+
+    // Fetch fresh state AND a live player count to avoid stale closure reads.
+    const [fresh, countResult] = await Promise.all([
+      fetchFresh(),
+      supabase.from("players").select("id", { count: "exact", head: true }).eq("game_id", game.id),
+    ]);
     if (!fresh || fresh.phase !== "location_reveal") { setSubmitting(false); return; }
 
-    const newReady = [...fresh.ready_players];
-    if (!newReady.includes(myId)) newReady.push(myId);
-
-    if (newReady.length >= players.length) {
+    const playerCount = countResult.count ?? players.length;
+    if (fresh.ready_players.length >= playerCount) {
       haptic("heavy");
       await supabase.from("games").update({
         status: "playing",
-        oddoneout_state: { ...fresh, phase: "discussion", ready_players: newReady },
-      }).eq("id", game.id);
-    } else {
-      await supabase.from("games").update({
-        oddoneout_state: { ...fresh, ready_players: newReady },
+        oddoneout_state: { ...fresh, phase: "discussion" },
       }).eq("id", game.id);
     }
     setSubmitting(false);
@@ -727,17 +731,25 @@ export default function OddOneOutPage() {
     submittingRef.current = true;
     setSubmitting(true);
     haptic("medium");
-    const fresh = await fetchFresh();
+
+    // Use the RPC for atomic vote merge — prevents simultaneous votes from
+    // overwriting each other's entry in the votes record.
+    await supabase.rpc("ooo_submit_vote", { p_game_id: game.id, p_player_id: myId, p_vote: vote });
+
+    // Fetch fresh state AND live player count after the atomic write.
+    const [fresh, countResult] = await Promise.all([
+      fetchFresh(),
+      supabase.from("players").select("id", { count: "exact", head: true }).eq("game_id", game.id),
+    ]);
     if (!fresh || fresh.phase !== "voting") { setSubmitting(false); submittingRef.current = false; return; }
 
-    const newVotes = { ...fresh.votes, [myId]: vote };
-    const totalPlayers = players.length;
-    const guiltyCount = Object.values(newVotes).filter((v) => v === "guilty").length;
-    const innocentCount = Object.values(newVotes).filter((v) => v === "innocent").length;
+    const totalPlayers = countResult.count ?? players.length;
+    const guiltyCount = Object.values(fresh.votes).filter((v) => v === "guilty").length;
+    const innocentCount = Object.values(fresh.votes).filter((v) => v === "innocent").length;
     const majority = Math.ceil(totalPlayers / 2);
-    const allVoted = Object.keys(newVotes).length >= totalPlayers - 1; // accused can't vote
+    const allVoted = Object.keys(fresh.votes).length >= totalPlayers - 1; // accused can't vote
 
-    // Majority guilty → spy is voted out
+    // Majority guilty → vote outcome determined
     if (guiltyCount >= majority) {
       haptic("heavy");
       const spyWasAccused = fresh.vote_accusation === fresh.spy_id;
@@ -745,7 +757,6 @@ export default function OddOneOutPage() {
         status: "finished",
         oddoneout_state: {
           ...fresh,
-          votes: newVotes,
           phase: "results",
           winner: spyWasAccused ? "players" : "spy",
           win_reason: "voted_out",
@@ -762,11 +773,8 @@ export default function OddOneOutPage() {
           votes: {},
         },
       }).eq("id", game.id);
-    } else {
-      await supabase.from("games").update({
-        oddoneout_state: { ...fresh, votes: newVotes },
-      }).eq("id", game.id);
     }
+    // else: vote is in flight, other players still need to vote — no write needed
     submittingRef.current = false;
     setSubmitting(false);
   }

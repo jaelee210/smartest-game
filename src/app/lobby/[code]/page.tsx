@@ -544,7 +544,7 @@ export default function LobbyPage() {
                 <span className="text-3xl">🔍</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Odd One Out</p>
-                  <p className="text-xs text-[#A78BFA]">3-8 players · ~5-8 min</p>
+                  <p className="text-xs text-[#A78BFA]">4-10 players · ~5-8 min</p>
                   <p className="text-xs text-[#7C3AED]/80">One player doesn't know the secret. Find them before time runs out — or bluff your way through.</p>
                 </div>
               </button>
