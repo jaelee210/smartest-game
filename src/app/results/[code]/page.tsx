@@ -97,6 +97,9 @@ export default function ResultsPage() {
       resetData.ww_guesses = {};
       resetData.ww_ready = [];
     }
+    if (game.game_type === "oddoneout") {
+      resetData.oddoneout_state = null;
+    }
     // Math Race settings are already on the game row (timer_seconds, difficulty,
     // answer_mode, deduct_points) — they persist automatically since we're
     // resetting the same game row instead of creating a new one.

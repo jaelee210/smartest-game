@@ -10,6 +10,8 @@ import {
 import { generateQuestions } from "@/lib/questions";
 import { generateTriviaQuestions } from "@/lib/trivia";
 import AvalonGuide from "@/components/AvalonGuide";
+import { pickRandomLocation } from "@/lib/locations";
+import { OddOneOutState } from "@/lib/types";
 
 const WW_CATEGORIES: { value: WWCategory; label: string; emoji: string }[] = [
   { value: "mixed", label: "Mixed", emoji: "🎲" },
@@ -21,10 +23,10 @@ const WW_CATEGORIES: { value: WWCategory; label: string; emoji: string }[] = [
 ];
 
 const AVALON_OPTIONAL_ROLES: { role: AvalonRole; label: string; team: "good" | "evil"; description: string }[] = [
-  { role: "percival", label: "Percival", team: "good", description: "Sees Merlin (and Morgana)" },
-  { role: "morgana", label: "Morgana", team: "evil", description: "Appears as Merlin to Percival" },
-  { role: "mordred", label: "Mordred", team: "evil", description: "Hidden from Merlin" },
-  { role: "oberon", label: "Oberon", team: "evil", description: "Unknown to other Evil players" },
+  { role: "percival", label: "Deputy", team: "good", description: "Sees the Detective (and Impostor)" },
+  { role: "morgana", label: "Impostor", team: "evil", description: "Appears as Detective to the Deputy" },
+  { role: "mordred", label: "Shadow", team: "evil", description: "Hidden from the Detective" },
+  { role: "oberon", label: "Lone Wolf", team: "evil", description: "Unknown to other Moles" },
 ];
 
 function buildAvalonRoles(playerCount: number, optionalRoles: AvalonRole[]): AvalonRole[] {
@@ -98,6 +100,9 @@ export default function LobbyPage() {
   // Avalon settings
   const [avalonRoles, setAvalonRoles] = useState<AvalonRole[]>([]);
 
+  // Odd One Out settings
+  const [oooTimerMinutes, setOooTimerMinutes] = useState(5);
+
   function toggleAvalonRole(role: AvalonRole) {
     setAvalonRoles((prev) => prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]);
   }
@@ -159,14 +164,13 @@ export default function LobbyPage() {
         const updated = payload.new as Game;
         setGame(updated);
         if (updated.status === "ready") {
-          if (updated.game_type === "avalon") {
-            router.push(`/avalon/${code}`);
-          } else {
-            router.push(`/ready/${code}`);
-          }
+          if (updated.game_type === "avalon") router.push(`/avalon/${code}`);
+          else if (updated.game_type === "oddoneout") router.push(`/oddoneout/${code}`);
+          else router.push(`/ready/${code}`);
         }
         if (updated.status === "playing") {
           if (updated.game_type === "avalon") router.push(`/avalon/${code}`);
+          else if (updated.game_type === "oddoneout") router.push(`/oddoneout/${code}`);
           else router.push(updated.game_type === "wits" ? `/wits/${code}` : `/game/${code}`);
         }
       })
@@ -177,11 +181,13 @@ export default function LobbyPage() {
       if (!gd) return;
       if (gd.status === "ready") {
         if (gd.game_type === "avalon") router.push(`/avalon/${code}`);
+        else if (gd.game_type === "oddoneout") router.push(`/oddoneout/${code}`);
         else router.push(`/ready/${code}`);
         return;
       }
       if (gd.status === "playing") {
         if (gd.game_type === "avalon") router.push(`/avalon/${code}`);
+        else if (gd.game_type === "oddoneout") router.push(`/oddoneout/${code}`);
         else router.push(gd.game_type === "wits" ? `/wits/${code}` : `/game/${code}`);
         return;
       }
@@ -270,6 +276,32 @@ export default function LobbyPage() {
       }).eq("id", game.id);
 
       router.push(`/avalon/${code}`);
+    } else if (gameType === "oddoneout") {
+      const location = pickRandomLocation();
+      const turnOrder = [...players.map((p) => p.id)].sort(() => Math.random() - 0.5);
+      const spyIndex = Math.floor(Math.random() * players.length);
+      const spyId = turnOrder[spyIndex];
+      const timerEnd = new Date(Date.now() + oooTimerMinutes * 60 * 1000).toISOString();
+
+      const oooState: OddOneOutState = {
+        phase: "location_reveal",
+        location: location.name,
+        spy_id: spyId,
+        timer_end: timerEnd,
+        timer_minutes: oooTimerMinutes,
+        turn_order: turnOrder,
+        turn_index: 0,
+        votes: {},
+        ready_players: [],
+      };
+
+      await supabase.from("games").update({
+        status: "ready",
+        game_type: "oddoneout",
+        oddoneout_state: oooState,
+      }).eq("id", game.id);
+
+      router.push(`/oddoneout/${code}`);
     } else if (gameType === "wits") {
       const triviaQs = generateTriviaQuestions(7, wwCategory);
       await supabase.from("games").update({
@@ -307,8 +339,13 @@ export default function LobbyPage() {
     });
   }
 
-  const gameTypeLabel = gameType === "wits" ? "Best Guess" : gameType === "avalon" ? "Avalon" : "Math Race";
-  const gameTypeEmoji = gameType === "wits" ? "🎲" : gameType === "avalon" ? "🏰" : "🧮";
+  const gameTypeLabel = gameType === "wits" ? "Best Guess" : gameType === "avalon" ? "Undercover" : gameType === "oddoneout" ? "Odd One Out" : "Math Race";
+  const gameTypeEmoji = gameType === "wits" ? "🎲" : gameType === "avalon" ? "🕵️" : gameType === "oddoneout" ? "🔍" : "🧮";
+
+  // Odd One Out player count validation
+  const oooMinPlayers = 4;
+  const oooMaxPlayers = 10;
+  const oooValid = players.length >= oooMinPlayers && players.length <= oooMaxPlayers;
 
   // Avalon player count validation
   const avalonMinPlayers = 5;
@@ -430,7 +467,7 @@ export default function LobbyPage() {
               type="button"
               onClick={() => setShowGuide(true)}
               className="absolute right-0 top-0 w-8 h-8 flex items-center justify-center rounded-full bg-[#1E1B4B] border border-[#7C3AED]/30 text-[#A78BFA] text-sm font-bold active:bg-[#312E81]"
-              aria-label="How to Play Avalon"
+              aria-label="How to Play Undercover"
             >
               ?
             </button>
@@ -493,10 +530,22 @@ export default function LobbyPage() {
                 onClick={() => setGameType("avalon")}
                 className="w-full bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl p-4 flex items-center gap-4 active:bg-[#312E81] transition-colors duration-200"
               >
-                <span className="text-3xl">🏰</span>
+                <span className="text-3xl">🕵️</span>
                 <div className="text-left">
-                  <p className="text-lg font-bold text-white">Avalon</p>
-                  <p className="text-xs text-[#A78BFA]">Hidden roles, quests, and deception (5-10 players)</p>
+                  <p className="text-lg font-bold text-white">Undercover</p>
+                  <p className="text-xs text-[#A78BFA]">Spies, moles, and social deduction (5-10 players)</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGameType("oddoneout")}
+                className="w-full bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl p-4 flex items-center gap-4 active:bg-[#312E81] transition-colors duration-200"
+              >
+                <span className="text-3xl">🔍</span>
+                <div className="text-left">
+                  <p className="text-lg font-bold text-white">Odd One Out</p>
+                  <p className="text-xs text-[#A78BFA]">3-8 players · ~5-8 min</p>
+                  <p className="text-xs text-[#7C3AED]/80">One player doesn't know the secret. Find them before time runs out — or bluff your way through.</p>
                 </div>
               </button>
             </div>
@@ -518,13 +567,56 @@ export default function LobbyPage() {
                 <span className="text-xs text-[#A78BFA]">Change ›</span>
               </button>
 
+              {/* Odd One Out settings */}
+              {gameType === "oddoneout" && (
+                <>
+                  {!oooValid && (
+                    <div className="bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-lg p-3">
+                      <p className="text-sm text-[#F59E0B] text-center font-medium">
+                        Need {oooMinPlayers}–{oooMaxPlayers} players to play Odd One Out
+                      </p>
+                      <p className="text-xs text-[#F59E0B]/70 text-center mt-0.5">
+                        Currently {players.length} player{players.length !== 1 ? "s" : ""}
+                      </p>
+                    </div>
+                  )}
+                  <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg p-2.5">
+                    <label className="text-[10px] text-[#A78BFA] block mb-1 font-semibold">
+                      Discussion Timer: {oooTimerMinutes} min
+                    </label>
+                    <input
+                      type="range"
+                      min={3}
+                      max={8}
+                      step={1}
+                      value={oooTimerMinutes}
+                      onChange={(e) => setOooTimerMinutes(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-[10px] text-[#A78BFA]/60 mt-0.5">
+                      <span>3 min</span>
+                      <span>8 min</span>
+                    </div>
+                  </div>
+                  <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg p-2.5">
+                    <p className="text-[10px] text-[#A78BFA] font-semibold mb-1">How it works</p>
+                    <ul className="text-xs text-[#A78BFA]/80 space-y-0.5">
+                      <li>• Everyone sees the secret location — except one player</li>
+                      <li>• Ask questions to prove you know where you are</li>
+                      <li>• Vote to find the Odd One Out before time runs out</li>
+                      <li>• The spy can guess the location to win instantly</li>
+                    </ul>
+                  </div>
+                </>
+              )}
+
               {/* Avalon settings */}
               {gameType === "avalon" && (
                 <>
                   {!avalonValid && (
                     <div className="bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-lg p-3">
                       <p className="text-sm text-[#F59E0B] text-center font-medium">
-                        Need {avalonMinPlayers}-{avalonMaxPlayers} players to play Avalon
+                        Need {avalonMinPlayers}-{avalonMaxPlayers} players to play Undercover
                       </p>
                       <p className="text-xs text-[#F59E0B]/70 text-center mt-0.5">
                         Currently {avalonPlayerCount} player{avalonPlayerCount !== 1 ? "s" : ""}
@@ -538,13 +630,13 @@ export default function LobbyPage() {
                       <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg p-2.5">
                         <p className="text-[10px] text-[#A78BFA] mb-1.5 font-semibold">Teams</p>
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-[#10B981]/10 border border-[#10B981]/30 rounded-lg p-2 text-center">
-                            <p className="text-lg font-bold text-[#10B981]">{teamCounts.good}</p>
-                            <p className="text-[10px] text-[#10B981]">Good</p>
+                          <div className="bg-[#3B82F6]/10 border border-[#3B82F6]/30 rounded-lg p-2 text-center">
+                            <p className="text-lg font-bold text-[#3B82F6]">{teamCounts.good}</p>
+                            <p className="text-[10px] text-[#3B82F6]">Agents</p>
                           </div>
-                          <div className="bg-[#F43F5E]/10 border border-[#F43F5E]/30 rounded-lg p-2 text-center">
-                            <p className="text-lg font-bold text-[#F43F5E]">{teamCounts.evil}</p>
-                            <p className="text-[10px] text-[#F43F5E]">Evil</p>
+                          <div className="bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-lg p-2 text-center">
+                            <p className="text-lg font-bold text-[#EF4444]">{teamCounts.evil}</p>
+                            <p className="text-[10px] text-[#EF4444]">Moles</p>
                           </div>
                         </div>
                       </div>
@@ -553,13 +645,13 @@ export default function LobbyPage() {
                       <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg p-2.5">
                         <p className="text-[10px] text-[#A78BFA] mb-1.5 font-semibold">Always Included</p>
                         <div className="flex gap-2">
-                          <div className="flex-1 bg-[#10B981]/10 border border-[#10B981]/30 rounded-lg px-3 py-2">
-                            <p className="text-sm font-bold text-[#10B981]">⭐ Merlin</p>
-                            <p className="text-[10px] text-[#10B981]/70">Knows who is Evil</p>
+                          <div className="flex-1 bg-[#3B82F6]/10 border border-[#3B82F6]/30 rounded-lg px-3 py-2">
+                            <p className="text-sm font-bold text-[#3B82F6]">🔍 Detective</p>
+                            <p className="text-[10px] text-[#3B82F6]/70">Knows who are the Moles</p>
                           </div>
-                          <div className="flex-1 bg-[#F43F5E]/10 border border-[#F43F5E]/30 rounded-lg px-3 py-2">
-                            <p className="text-sm font-bold text-[#F43F5E]">🗡️ Assassin</p>
-                            <p className="text-[10px] text-[#F43F5E]/70">Can assassinate Merlin</p>
+                          <div className="flex-1 bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-lg px-3 py-2">
+                            <p className="text-sm font-bold text-[#EF4444]">🎯 Godfather</p>
+                            <p className="text-[10px] text-[#EF4444]/70">Can expose the Detective</p>
                           </div>
                         </div>
                       </div>
@@ -581,22 +673,22 @@ export default function LobbyPage() {
                                 className={`w-full rounded-lg px-3 py-2 flex items-center justify-between border transition-colors duration-200 ${
                                   selected
                                     ? isGood
-                                      ? "bg-[#10B981]/10 border-[#10B981]/30"
-                                      : "bg-[#F43F5E]/10 border-[#F43F5E]/30"
+                                      ? "bg-[#3B82F6]/10 border-[#3B82F6]/30"
+                                      : "bg-[#EF4444]/10 border-[#EF4444]/30"
                                     : disabled
                                     ? "bg-[#0F0F23]/50 border-[#7C3AED]/10 opacity-40"
                                     : "bg-[#0F0F23] border-[#7C3AED]/15 active:bg-[#312E81]"
                                 }`}
                               >
                                 <div className="text-left">
-                                  <p className={`text-sm font-bold ${isGood ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
+                                  <p className={`text-sm font-bold ${isGood ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
                                     {r.label}
                                   </p>
                                   <p className="text-[10px] text-[#A78BFA]">{r.description}</p>
                                 </div>
                                 <div className={`w-8 h-5 rounded-full transition-colors duration-200 flex items-center ${
                                   selected
-                                    ? isGood ? "bg-[#10B981] justify-end" : "bg-[#F43F5E] justify-end"
+                                    ? isGood ? "bg-[#3B82F6] justify-end" : "bg-[#EF4444] justify-end"
                                     : "bg-[#312E81] justify-start"
                                 }`}>
                                   <div className="w-4 h-4 bg-white rounded-full mx-0.5 shadow" />
@@ -609,11 +701,11 @@ export default function LobbyPage() {
 
                       {/* Quest sizes preview */}
                       <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg p-2.5">
-                        <p className="text-[10px] text-[#A78BFA] mb-1.5 font-semibold">Quest Team Sizes</p>
+                        <p className="text-[10px] text-[#A78BFA] mb-1.5 font-semibold">Mission Team Sizes</p>
                         <div className="flex gap-1.5">
                           {AVALON_QUEST_SIZES[avalonPlayerCount]?.map((size, i) => (
                             <div key={i} className="flex-1 bg-[#0F0F23] rounded-lg py-2 text-center">
-                              <p className="text-[10px] text-[#A78BFA]">Q{i + 1}</p>
+                              <p className="text-[10px] text-[#A78BFA]">M{i + 1}</p>
                               <p className="text-sm font-bold text-white">{size}</p>
                               {i === 3 && avalonPlayerCount >= 7 && (
                                 <p className="text-[8px] text-[#F59E0B]">2 fails</p>
@@ -722,7 +814,7 @@ export default function LobbyPage() {
       </div>
 
       {/* Sticky bottom button */}
-      {isHost && gameType && (gameType !== "avalon" || avalonValid) && (
+      {isHost && gameType && (gameType !== "avalon" || avalonValid) && (gameType !== "oddoneout" || oooValid) && (
         <div className="shrink-0 px-4 pb-4 pt-2 bg-[#0F0F23]">
           <div className="max-w-sm mx-auto">
             <button type="button" onClick={startGame} disabled={starting || players.length < 1}

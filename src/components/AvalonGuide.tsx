@@ -2,84 +2,84 @@
 
 const ROLES = [
   {
-    name: "Merlin",
-    emoji: "⭐",
+    name: "Detective",
+    emoji: "🔍",
     team: "good" as const,
-    shortDesc: "Knows who the Evil players are",
+    shortDesc: "Knows who the Moles are",
     fullDesc:
-      "Merlin knows all Evil players except Mordred. He must guide the Good team to victory without being identified — if Good wins 3 quests, the Assassin gets one final chance to guess who Merlin is.",
+      "The Detective has identified all Moles except the Shadow. You must guide the Agents to victory without blowing your cover — if Agents win 3 missions, the Godfather gets one final chance to expose you.",
     strategy:
-      "Drop subtle hints without being too obvious. If Evil suspects you're Merlin, the Assassin wins even after 3 successful quests.",
+      "Drop subtle hints without being too obvious. If the Moles suspect you're the Detective, the Godfather wins even after 3 successful missions.",
   },
   {
-    name: "Percival",
+    name: "Deputy",
     emoji: "🛡️",
     team: "good" as const,
-    shortDesc: "Sees Merlin and Morgana — doesn't know which is which",
+    shortDesc: "Sees the Detective and the Impostor — doesn't know which is which",
     fullDesc:
-      "Percival can identify two players — one is Merlin, the other is Morgana posing as Merlin. Percival must figure out which is the real Merlin.",
+      "The Deputy can identify two suspects — one is the real Detective, the other is the Impostor posing as the Detective. Your job is to figure out which is which before you're misled.",
     strategy:
-      "Watch how both players behave. The real Merlin guides wisely; Morgana misdirects. Trust the one with better reads.",
+      "Watch how both suspects behave. The real Detective guides the team wisely; the Impostor misdirects. Trust your reads over time.",
   },
   {
-    name: "Loyal Servant",
-    emoji: "⚔️",
+    name: "Agent",
+    emoji: "🪪",
     team: "good" as const,
-    shortDesc: "No special knowledge — use logic and observation",
+    shortDesc: "No special intel — use logic and observation",
     fullDesc:
-      "A Loyal Servant of Arthur has no secret knowledge. They must identify Evil players through behavior, voting patterns, and deduction.",
+      "A field Agent has no classified intel. You must identify the Moles through behavior, voting patterns, and deduction alone.",
     strategy:
-      "Watch who keeps getting on failed quests, who votes to reject good teams, and who seems suspiciously confident.",
+      "Watch who keeps ending up on failed missions, who votes to block good teams, and who seems suspiciously confident.",
   },
   {
-    name: "Assassin",
-    emoji: "🗡️",
+    name: "Godfather",
+    emoji: "🎯",
     team: "evil" as const,
-    shortDesc: "Knows Evil allies. Can assassinate Merlin if Good wins",
+    shortDesc: "Knows Mole allies. Gets one shot to expose the Detective if Agents win",
     fullDesc:
-      "The Assassin knows all Evil players except Oberon. If Good completes 3 quests, the Assassin gets one shot to identify and kill Merlin. A correct guess means Evil wins.",
+      "The Godfather knows all Moles except the Lone Wolf. If Agents complete 3 missions, the Godfather gets one final shot to identify and expose the Detective. A correct guess means Moles win.",
     strategy:
-      "Blend in. Watch for the player who seems to know too much — that's likely Merlin. Save your read for the assassination.",
+      "Blend in. Watch for the operative who seems to know too much — that's likely the Detective. Save your read for the final identification.",
   },
   {
-    name: "Morgana",
+    name: "Impostor",
     emoji: "🎭",
     team: "evil" as const,
-    shortDesc: "Appears as a possible Merlin to Percival",
+    shortDesc: "Appears as a possible Detective to the Deputy",
     fullDesc:
-      "Morgana shows up in Percival's vision alongside the real Merlin. Her goal is to confuse Percival into trusting the wrong person.",
+      "The Impostor appears in the Deputy's briefing alongside the real Detective. Your mission is to confuse the Deputy into trusting the wrong person.",
     strategy:
-      "Act wise and helpful, like you're secretly guiding Good. Make Percival believe you're the real Merlin.",
+      "Act wise and helpful, like you're secretly guiding the Agents. Make the Deputy believe you're the real Detective.",
   },
   {
-    name: "Mordred",
-    emoji: "👹",
+    name: "Shadow",
+    emoji: "🌑",
     team: "evil" as const,
-    shortDesc: "Hidden from Merlin — the invisible threat",
+    shortDesc: "Hidden from the Detective — the invisible threat",
     fullDesc:
-      "Mordred is the only Evil player that Merlin cannot see. This gives Mordred total freedom — Merlin won't point suspicion at them.",
+      "The Shadow is the only Mole the Detective cannot identify. This grants total freedom of movement — the Detective won't point suspicion at you.",
     strategy:
-      "You have ultimate cover — Merlin is blind to you. Build trust with the Good team and sneak onto quests undetected.",
+      "You have ultimate cover — the Detective is blind to you. Build trust with the Agents and infiltrate missions undetected.",
   },
   {
-    name: "Oberon",
-    emoji: "👻",
+    name: "Lone Wolf",
+    emoji: "🐺",
     team: "evil" as const,
-    shortDesc: "Lone wolf — doesn't know Evil allies, and is visible to Merlin",
+    shortDesc: "Rogue operative — doesn't know other Moles, and is visible to the Detective",
     fullDesc:
-      "Oberon doesn't know who the other Evil players are, and they don't know Oberon. Oberon must find their allies through deduction alone — and Merlin can see Oberon.",
+      "The Lone Wolf doesn't know who the other Moles are, and they don't know the Lone Wolf. You must find your allies through deduction alone — and the Detective can see you.",
     strategy:
-      "Work alone. Figure out who else is Evil the same way Good players do. Fail quests when you make it onto one.",
+      "Work alone. Figure out who else is a Mole the same way Agents do. Sabotage missions whenever you make it onto one.",
   },
   {
-    name: "Minion of Mordred",
+    name: "Henchman",
     emoji: "💀",
     team: "evil" as const,
-    shortDesc: "Knows Evil allies. Works together to sabotage quests",
+    shortDesc: "Knows Mole allies. Works together to sabotage missions",
     fullDesc:
-      "A Minion of Mordred knows all Evil players except Oberon. They coordinate with their allies to get onto quests and vote to fail them.",
+      "A Henchman knows all Moles except the Lone Wolf. Coordinate with your allies to get onto missions and vote to fail them.",
     strategy:
-      "Stay subtle. Too many Evil players on one quest raises suspicion. Support your allies without being obvious about it.",
+      "Stay subtle. Too many Moles on one mission raises suspicion. Support your allies without making it obvious.",
   },
 ];
 
@@ -109,8 +109,8 @@ export default function AvalonGuide({ onClose }: Props) {
         {/* Sticky header */}
         <div className="sticky top-0 bg-[#0A0A1A] border-b border-[#7C3AED]/25 px-4 py-3 flex items-center justify-between z-10">
           <div className="flex items-center gap-2">
-            <span className="text-xl">🏰</span>
-            <h2 className="text-base font-bold text-white">How to Play Avalon</h2>
+            <span className="text-xl">🕵️</span>
+            <h2 className="text-base font-bold text-white">How to Play Undercover</h2>
           </div>
           <button
             type="button"
@@ -130,24 +130,24 @@ export default function AvalonGuide({ onClose }: Props) {
             <div className="bg-[#1E1B4B] border border-[#7C3AED]/20 rounded-xl p-4 space-y-3">
               {[
                 {
-                  icon: "⚔️",
+                  icon: "👥",
                   title: "Team Proposals",
-                  desc: "The Leader picks players for a quest. Everyone votes to approve or reject the team.",
+                  desc: "The Handler picks operatives for a mission. Everyone votes to approve or reject the team.",
                 },
                 {
                   icon: "🗳️",
                   title: "Team Voting",
-                  desc: "Majority approves → team goes on quest. 5 consecutive rejections = Evil wins automatically.",
+                  desc: "Majority approves → team goes on mission. 5 consecutive rejections = Moles win automatically.",
                 },
                 {
-                  icon: "🏰",
-                  title: "Quests",
-                  desc: "Quest members secretly play Success or Fail. Good must play Success; Evil can play either. One Fail = quest fails (Quest 4 in 7+ player games needs 2 fails).",
+                  icon: "🕵️",
+                  title: "Missions",
+                  desc: "Mission members secretly play Success or Fail. Agents must play Success; Moles can play either. One Fail = mission fails (Mission 4 in 7+ player games needs 2 fails).",
                 },
                 {
-                  icon: "🗡️",
-                  title: "Assassination",
-                  desc: "If Good wins 3 quests, the Assassin gets one final shot to identify Merlin. Correct guess = Evil wins.",
+                  icon: "🎯",
+                  title: "Final Identification",
+                  desc: "If Agents win 3 missions, the Godfather gets one final shot to identify the Detective. Correct guess = Moles win.",
                 },
               ].map((step) => (
                 <div key={step.title} className="flex gap-3 items-start">
@@ -162,10 +162,10 @@ export default function AvalonGuide({ onClose }: Props) {
               ))}
               <div className="border-t border-[#7C3AED]/20 pt-3">
                 <p className="text-xs text-[#A78BFA] leading-relaxed">
-                  <span className="text-[#10B981] font-bold">Good wins</span>{" "}
-                  by completing 3 quests AND the Assassin failing to find Merlin.{" "}
-                  <span className="text-[#F43F5E] font-bold">Evil wins</span>{" "}
-                  by failing 3 quests, 5 vote rejections in a row, or assassinating Merlin.
+                  <span className="text-[#3B82F6] font-bold">Agents win</span>{" "}
+                  by completing 3 missions AND the Godfather failing to find the Detective.{" "}
+                  <span className="text-[#EF4444] font-bold">Moles win</span>{" "}
+                  by failing 3 missions, 5 vote rejections in a row, or the Godfather exposing the Detective.
                 </p>
               </div>
             </div>
@@ -174,7 +174,7 @@ export default function AvalonGuide({ onClose }: Props) {
           {/* Characters */}
           <section>
             <h3 className="text-[10px] font-semibold text-[#A78BFA] uppercase tracking-widest mb-3">
-              Characters
+              Operatives
             </h3>
             <div className="space-y-2">
               {ROLES.map((role) => {
@@ -184,8 +184,8 @@ export default function AvalonGuide({ onClose }: Props) {
                     key={role.name}
                     className={`rounded-xl p-3.5 border ${
                       isGood
-                        ? "bg-[#10B981]/5 border-[#10B981]/25"
-                        : "bg-[#F43F5E]/5 border-[#F43F5E]/25"
+                        ? "bg-[#3B82F6]/5 border-[#3B82F6]/25"
+                        : "bg-[#EF4444]/5 border-[#EF4444]/25"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 mb-2">
@@ -194,7 +194,7 @@ export default function AvalonGuide({ onClose }: Props) {
                         <div className="flex items-center gap-2 flex-wrap">
                           <p
                             className={`text-sm font-bold ${
-                              isGood ? "text-[#10B981]" : "text-[#F43F5E]"
+                              isGood ? "text-[#3B82F6]" : "text-[#EF4444]"
                             }`}
                           >
                             {role.name}
@@ -202,11 +202,11 @@ export default function AvalonGuide({ onClose }: Props) {
                           <span
                             className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
                               isGood
-                                ? "bg-[#10B981]/20 text-[#10B981]"
-                                : "bg-[#F43F5E]/20 text-[#F43F5E]"
+                                ? "bg-[#3B82F6]/20 text-[#3B82F6]"
+                                : "bg-[#EF4444]/20 text-[#EF4444]"
                             }`}
                           >
-                            {isGood ? "Good" : "Evil"}
+                            {isGood ? "Agents" : "Moles"}
                           </span>
                         </div>
                         <p className="text-[11px] text-[#A78BFA] mt-0.5">
@@ -219,12 +219,12 @@ export default function AvalonGuide({ onClose }: Props) {
                     </p>
                     <div
                       className={`rounded-lg px-3 py-2 ${
-                        isGood ? "bg-[#10B981]/10" : "bg-[#F43F5E]/10"
+                        isGood ? "bg-[#3B82F6]/10" : "bg-[#EF4444]/10"
                       }`}
                     >
                       <p
                         className={`text-[10px] font-bold mb-0.5 ${
-                          isGood ? "text-[#10B981]" : "text-[#F43F5E]"
+                          isGood ? "text-[#3B82F6]" : "text-[#EF4444]"
                         }`}
                       >
                         Strategy
@@ -239,17 +239,17 @@ export default function AvalonGuide({ onClose }: Props) {
             </div>
           </section>
 
-          {/* Quest Sizes */}
+          {/* Mission Sizes */}
           <section>
             <h3 className="text-[10px] font-semibold text-[#A78BFA] uppercase tracking-widest mb-3">
-              Quest Team Sizes
+              Mission Team Sizes
             </h3>
             <div className="bg-[#1E1B4B] border border-[#7C3AED]/20 rounded-xl p-3">
               <div className="grid grid-cols-6 gap-1 text-center mb-2">
                 <p className="text-[10px] text-[#A78BFA] font-bold">Players</p>
                 {[1, 2, 3, 4, 5].map((q) => (
                   <p key={q} className="text-[10px] text-[#A78BFA] font-bold">
-                    Q{q}
+                    M{q}
                   </p>
                 ))}
               </div>
@@ -277,7 +277,7 @@ export default function AvalonGuide({ onClose }: Props) {
                 );
               })}
               <p className="text-[10px] text-[#F59E0B] mt-2 leading-relaxed">
-                * Quest 4 in 7+ player games requires 2 Fail cards to fail
+                * Mission 4 in 7+ player games requires 2 Fail cards to fail
               </p>
             </div>
           </section>

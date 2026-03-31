@@ -1,8 +1,34 @@
 export type Difficulty = "easy" | "medium" | "hard";
 export type AnswerMode = "choice" | "open";
-export type GameType = "math" | "wits" | "avalon";
+export type GameType = "math" | "wits" | "avalon" | "oddoneout";
 export type WWCategory = "mixed" | "general" | "science" | "history" | "geography" | "pop_culture";
 export type WWPhase = "guess" | "bet" | "reveal";
+
+// Odd One Out types
+export type OddOneOutPhase = "location_reveal" | "discussion" | "voting" | "results";
+
+export interface OddOneOutState {
+  phase: OddOneOutPhase;
+  location: string;         // e.g. "Hospital"
+  spy_id: string;           // player ID of the Odd One Out
+  timer_end: string;        // ISO timestamp when discussion timer expires
+  timer_minutes: number;    // configured 3–8
+  turn_order: string[];     // player IDs in question order (spy included)
+  turn_index: number;       // whose turn it is to ask
+
+  // Voting
+  vote_accusation?: string; // player ID being accused
+  vote_caller?: string;     // player ID who called the vote
+  votes: Record<string, "guilty" | "innocent">;
+
+  // Results
+  winner?: "spy" | "players";
+  win_reason?: "survived" | "guessed_location" | "voted_out" | "wrong_guess";
+  spy_guess?: string;       // what the spy guessed (if they tried)
+
+  // Phase-transition gating
+  ready_players: string[];  // players who've acknowledged their role card
+}
 
 // Avalon types
 export type AvalonRole = "merlin" | "percival" | "loyal" | "assassin" | "morgana" | "mordred" | "oberon" | "minion";
@@ -84,6 +110,7 @@ export interface Game {
   ww_ready?: string[];
   ww_questions?: WWQuestion[];
   avalon_state?: AvalonState;
+  oddoneout_state?: OddOneOutState;
 }
 
 export interface Player {

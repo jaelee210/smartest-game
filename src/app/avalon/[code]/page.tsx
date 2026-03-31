@@ -15,30 +15,30 @@ function isGoodRole(role: AvalonRole): boolean { return GOOD_ROLES.includes(role
 
 function getRoleLabel(role: AvalonRole): string {
   const labels: Record<AvalonRole, string> = {
-    merlin: "Merlin", percival: "Percival", loyal: "Loyal Servant",
-    assassin: "Assassin", morgana: "Morgana", mordred: "Mordred", oberon: "Oberon", minion: "Minion of Mordred",
+    merlin: "Detective", percival: "Deputy", loyal: "Agent",
+    assassin: "Godfather", morgana: "Impostor", mordred: "Shadow", oberon: "Lone Wolf", minion: "Henchman",
   };
   return labels[role];
 }
 
 function getRoleEmoji(role: AvalonRole): string {
   const emojis: Record<AvalonRole, string> = {
-    merlin: "⭐", percival: "🛡️", loyal: "⚔️",
-    assassin: "🗡️", morgana: "🎭", mordred: "👹", oberon: "👻", minion: "💀",
+    merlin: "🔍", percival: "🛡️", loyal: "🪪",
+    assassin: "🎯", morgana: "🎭", mordred: "🌑", oberon: "🐺", minion: "💀",
   };
   return emojis[role];
 }
 
 function getStrategyTip(role: AvalonRole): string {
   const tips: Record<AvalonRole, string> = {
-    merlin: "Drop subtle hints without being too obvious. If Evil suspects you're Merlin, the Assassin wins even after 3 successful quests.",
-    percival: "Watch how both suspects behave over time. The real Merlin guides wisely; Morgana misdirects. Trust your gut.",
-    loyal: "Watch who keeps pushing failed quests and who votes against good teams. Evil players often over-explain their innocence.",
-    assassin: "Blend in. Even if Evil loses, you can still win. Watch for the player who seems to know too much — that's Merlin.",
-    morgana: "Act wise and helpful, like you're secretly guiding Good. Make Percival believe you're the real Merlin.",
-    mordred: "Merlin can't see you — use this to build trust with the Good team and sneak onto quests undetected.",
-    oberon: "You're alone. Find Evil allies through deduction just like Good does. Fail quests whenever you make it onto one.",
-    minion: "Stay subtle. Too many Evil players on one quest raises suspicion. Support your allies without being obvious.",
+    merlin: "Drop subtle hints without being too obvious. If the Moles suspect you're the Detective, the Godfather wins even after 3 successful missions.",
+    percival: "Watch how both suspects behave over time. The real Detective guides wisely; the Impostor misdirects. Trust your reads.",
+    loyal: "Watch who keeps ending up on failed missions and who votes against good teams. Moles often over-explain their innocence.",
+    assassin: "Blend in. Even if Moles lose, you can still win. Watch for the operative who seems to know too much — that's the Detective.",
+    morgana: "Act wise and helpful, like you're secretly guiding the Agents. Make the Deputy believe you're the real Detective.",
+    mordred: "The Detective can't see you — use this to build trust with the Agents and infiltrate missions undetected.",
+    oberon: "You're alone. Find Mole allies through deduction just like Agents do. Sabotage missions whenever you make it onto one.",
+    minion: "Stay subtle. Too many Moles on one mission raises suspicion. Support your allies without being obvious.",
   };
   return tips[role];
 }
@@ -69,30 +69,30 @@ function getRoleDescription(role: AvalonRole, allPlayers: Player[], allRoles: Re
   switch (role) {
     case "merlin":
       return merlinSees.length > 0
-        ? `You know the Evil players: ${merlinSees.join(", ")}. Stay hidden — if Evil loses, the Assassin will try to guess you.`
-        : "You see no Evil players (Mordred is hidden from you).";
+        ? `Your intel on the Moles: ${merlinSees.join(", ")}. Stay hidden — if Moles lose, the Godfather will try to expose you.`
+        : "You have no Moles in your sights (the Shadow is hidden from you).";
     case "percival":
       return percivalSees.length === 2
-        ? `You see two players who could be Merlin: ${percivalSees.join(" and ")}. One is the real Merlin, one is Morgana — figure out which!`
+        ? `Your briefing shows two suspects: ${percivalSees.join(" and ")}. One is the real Detective, one is the Impostor — figure out which!`
         : percivalSees.length === 1
-        ? `You know Merlin is: ${percivalSees[0]}.`
-        : "You sense Merlin's presence but cannot identify them.";
+        ? `The Detective is: ${percivalSees[0]}.`
+        : "You sense the Detective's presence but cannot identify them.";
     case "loyal":
-      return "You have no special knowledge. Use observation and logic to find the Evil players.";
+      return "You have no classified intel. Use observation and logic to identify the Moles.";
     case "assassin":
       return evilPlayerNames.length > 1
-        ? `Your Evil allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "assassin")?.name).join(", ")}. If Good wins 3 quests, you get one shot to guess Merlin.`
-        : "If Good wins 3 quests, you get one shot to guess Merlin and steal the victory.";
+        ? `Your Mole allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "assassin")?.name).join(", ")}. If Agents win 3 missions, you get one shot to expose the Detective.`
+        : "If Agents win 3 missions, you get one shot to expose the Detective and steal the victory.";
     case "morgana":
-      return `Your Evil allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "morgana")?.name).join(", ")}. Percival sees you as a possible Merlin — use that to confuse Good.`;
+      return `Your Mole allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "morgana")?.name).join(", ")}. The Deputy sees you as a possible Detective — use that to confuse the Agents.`;
     case "mordred":
-      return `Your Evil allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "mordred")?.name).join(", ")}. Merlin cannot see you — you are hidden.`;
+      return `Your Mole allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "mordred")?.name).join(", ")}. The Detective cannot see you — you are hidden.`;
     case "oberon":
-      return "You are Evil but you don't know your allies, and they don't know you. Work alone.";
+      return "You are a Mole but you don't know your allies, and they don't know you. Work alone.";
     case "minion":
       return evilPlayerNames.length > 1
-        ? `Your Evil allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "minion")?.name).join(", ")}.`
-        : "You serve Mordred.";
+        ? `Your Mole allies: ${evilPlayerNames.filter((n) => n !== allPlayers.find((p) => allRoles[p.id] === "minion")?.name).join(", ")}.`
+        : "You answer to the Godfather.";
   }
 }
 
@@ -187,7 +187,7 @@ export default function AvalonPage() {
   }, [avalon?.phase, avalon?.quest_number, avalon?.vote_track]);
 
   if (loading || !game || !avalon || !me || !myRole) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="text-4xl">🏰</div></div>;
+    return <div className="min-h-screen flex items-center justify-center"><div className="text-4xl">🕵️</div></div>;
   }
 
   const currentLeaderId = avalon.player_order[avalon.leader_index];
@@ -299,7 +299,7 @@ export default function AvalonPage() {
         const newVoteTrack = fresh.vote_track + 1;
 
         if (newVoteTrack >= 5) {
-          // 5th rejection = Evil wins
+          // 5th rejection = Moles win
           const revealedRoles: Record<string, AvalonRole> = {};
           for (const p of players) {
             if (p.avalon_role) revealedRoles[p.id] = p.avalon_role as AvalonRole;
@@ -367,7 +367,7 @@ export default function AvalonPage() {
       const newEvilWins = newResults.filter((r) => r === "fail").length;
 
       if (newEvilWins >= 3) {
-        // Evil wins by failing 3 quests
+        // Moles win by failing 3 missions
         const revealedRoles: Record<string, AvalonRole> = {};
         for (const p of players) {
           if (p.avalon_role) revealedRoles[p.id] = p.avalon_role as AvalonRole;
@@ -380,7 +380,7 @@ export default function AvalonPage() {
             quest_votes: newQuestVotes,
             quest_results: newResults,
             winner: "evil",
-            win_reason: "3 quests failed",
+            win_reason: "3 missions sabotaged",
             revealed_roles: revealedRoles,
           },
         }).eq("id", game.id);
@@ -436,7 +436,7 @@ export default function AvalonPage() {
       phase: "game_over",
       assassination_target: assassinTarget,
       winner: assassinatedMerlin ? "evil" : "good",
-      win_reason: assassinatedMerlin ? "Assassin found Merlin" : "Assassin missed — Merlin survives",
+      win_reason: assassinatedMerlin ? "Godfather identified the Detective" : "Godfather missed — Detective survives",
       revealed_roles: revealedRoles,
     });
     await supabase.from("games").update({ status: "finished" }).eq("id", game!.id);
@@ -471,15 +471,15 @@ export default function AvalonPage() {
           const isCurrent = questNum === avalon.quest_number && avalon.phase !== "game_over" && avalon.phase !== "assassination";
           return (
             <div key={i} className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center border-2 transition-all ${
-              result === "success" ? "bg-[#10B981]/20 border-[#10B981]" :
-              result === "fail" ? "bg-[#F43F5E]/20 border-[#F43F5E]" :
+              result === "success" ? "bg-[#3B82F6]/20 border-[#3B82F6]" :
+              result === "fail" ? "bg-[#EF4444]/20 border-[#EF4444]" :
               isCurrent ? "bg-[#7C3AED]/20 border-[#7C3AED] ring-2 ring-[#7C3AED]/50" :
               "bg-[#1E1B4B] border-[#1E1B4B]"
             }`}>
               {result === "success" ? <span className="text-lg">✅</span> :
                result === "fail" ? <span className="text-lg">❌</span> :
                <span className="text-xs font-bold text-[#A78BFA]">{size}</span>}
-              <span className="text-[8px] text-[#A78BFA]">Q{questNum}</span>
+              <span className="text-[8px] text-[#A78BFA]">M{questNum}</span>
             </div>
           );
         })}
@@ -529,14 +529,14 @@ export default function AvalonPage() {
         {showRole && (
           <div className="fixed inset-0 z-40 bg-black/80 flex items-center justify-center px-6" onClick={() => setShowRole(false)}>
             <div className={`w-full max-w-xs rounded-2xl p-6 text-center border-2 ${
-              isGoodRole(myRole!) ? "bg-[#10B981]/10 border-[#10B981]/30" : "bg-[#F43F5E]/10 border-[#F43F5E]/30"
+              isGoodRole(myRole!) ? "bg-[#3B82F6]/10 border-[#3B82F6]/30" : "bg-[#EF4444]/10 border-[#EF4444]/30"
             }`} onClick={(e) => e.stopPropagation()}>
               <p className="text-4xl mb-2">{getRoleEmoji(myRole!)}</p>
-              <p className={`text-xl font-bold ${isGoodRole(myRole!) ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
+              <p className={`text-xl font-bold ${isGoodRole(myRole!) ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
                 {getRoleLabel(myRole!)}
               </p>
-              <p className={`text-xs mt-1 ${isGoodRole(myRole!) ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
-                {isGoodRole(myRole!) ? "Good Team" : "Evil Team"}
+              <p className={`text-xs mt-1 ${isGoodRole(myRole!) ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
+                {isGoodRole(myRole!) ? "Agents" : "Moles"}
               </p>
               <p className="text-sm text-[#A78BFA] mt-3">
                 {getRoleDescription(myRole!, players, roleMap)}
@@ -573,9 +573,9 @@ export default function AvalonPage() {
               onClick={() => setRevealed(true)}
               className="w-full rounded-2xl border-2 border-[#7C3AED]/40 bg-[#1E1B4B] p-10 flex flex-col items-center gap-4 active:scale-[0.98] transition-transform touch-manipulation"
             >
-              <span className="text-7xl">🏰</span>
+              <span className="text-7xl">🕵️</span>
               <div className="text-center">
-                <p className="text-white font-bold text-lg">Your Role Awaits</p>
+                <p className="text-white font-bold text-lg">Classified Briefing</p>
                 <p className="text-[#A78BFA] text-sm mt-1">Tap to reveal — show no one</p>
               </div>
               <div className="flex gap-1 mt-2">
@@ -592,42 +592,42 @@ export default function AvalonPage() {
           <div className="w-full max-w-xs animate-card-reveal">
             {/* Role card */}
             <div className={`rounded-2xl border-2 p-6 mb-5 ${
-              isGood ? "bg-[#10B981]/8 border-[#10B981]/40" : "bg-[#F43F5E]/8 border-[#F43F5E]/40"
-            }`} style={{ background: isGood ? "rgba(16,185,129,0.06)" : "rgba(244,63,94,0.06)" }}>
+              isGood ? "bg-[#3B82F6]/8 border-[#3B82F6]/40" : "bg-[#EF4444]/8 border-[#EF4444]/40"
+            }`} style={{ background: isGood ? "rgba(59,130,246,0.06)" : "rgba(239,68,68,0.06)" }}>
               {/* Top label */}
               <p className="text-[10px] uppercase tracking-widest text-center mb-4"
-                style={{ color: isGood ? "#10B981" : "#F43F5E", opacity: 0.7 }}>
-                Your Role
+                style={{ color: isGood ? "#3B82F6" : "#EF4444", opacity: 0.7 }}>
+                Classified Briefing
               </p>
 
               {/* Role identity */}
               <div className="text-center mb-5">
                 <p className="text-6xl mb-3">{getRoleEmoji(myRole!)}</p>
-                <p className={`text-3xl font-black tracking-wide ${isGood ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
+                <p className={`text-3xl font-black tracking-wide ${isGood ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
                   {getRoleLabel(myRole!).toUpperCase()}
                 </p>
                 <span className={`inline-block mt-2 text-[11px] font-bold px-3 py-1 rounded-full ${
-                  isGood ? "bg-[#10B981]/20 text-[#10B981]" : "bg-[#F43F5E]/20 text-[#F43F5E]"
+                  isGood ? "bg-[#3B82F6]/20 text-[#3B82F6]" : "bg-[#EF4444]/20 text-[#EF4444]"
                 }`}>
-                  {isGood ? "⚔️ Good Team" : "💀 Evil Team"}
+                  {isGood ? "🔵 Agents" : "🔴 Moles"}
                 </span>
               </div>
 
               {/* Divider */}
-              <div className={`h-px mb-4 ${isGood ? "bg-[#10B981]/20" : "bg-[#F43F5E]/20"}`} />
+              <div className={`h-px mb-4 ${isGood ? "bg-[#3B82F6]/20" : "bg-[#EF4444]/20"}`} />
 
               {/* What you know */}
               <div className="mb-4">
-                <p className={`text-[10px] font-bold uppercase tracking-wider mb-2 ${isGood ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
-                  What You Know
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-2 ${isGood ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
+                  Your Intel
                 </p>
                 <p className="text-sm text-gray-300 leading-relaxed">{description}</p>
               </div>
 
               {/* Strategy tip */}
-              <div className={`rounded-xl px-3.5 py-3 ${isGood ? "bg-[#10B981]/10" : "bg-[#F43F5E]/10"}`}>
-                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isGood ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
-                  Your Strategy
+              <div className={`rounded-xl px-3.5 py-3 ${isGood ? "bg-[#3B82F6]/10" : "bg-[#EF4444]/10"}`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isGood ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
+                  Your Cover
                 </p>
                 <p className="text-xs text-[#A78BFA] leading-relaxed">{strategyTip}</p>
               </div>
@@ -645,11 +645,11 @@ export default function AvalonPage() {
                 disabled={submitting}
                 className={`w-full font-bold py-4 px-8 rounded-xl text-lg touch-manipulation disabled:opacity-50 ${
                   isGood
-                    ? "bg-[#10B981] active:bg-[#059669] text-white"
-                    : "bg-[#F43F5E] active:bg-[#E11D48] text-white"
+                    ? "bg-[#3B82F6] active:bg-[#2563EB] text-white"
+                    : "bg-[#EF4444] active:bg-[#DC2626] text-white"
                 }`}
               >
-                {submitting ? "..." : "I Understand My Role"}
+                {submitting ? "..." : "Briefing Received"}
               </button>
             ) : (
               <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl py-4 px-8">
@@ -662,7 +662,7 @@ export default function AvalonPage() {
               onClick={() => setShowGuide(true)}
               className="w-full mt-3 text-[#7C3AED]/60 text-xs py-2 text-center active:text-[#A78BFA]"
             >
-              ? How to Play Avalon
+              ? How to Play Undercover
             </button>
           </div>
         )}
@@ -702,11 +702,11 @@ export default function AvalonPage() {
                       if (!vote) return null;
                       return (
                         <div key={pid} className={`rounded-lg px-3 py-1.5 flex items-center gap-2 border ${
-                          vote === "approve" ? "bg-[#10B981]/10 border-[#10B981]/20" : "bg-[#F59E0B]/10 border-[#F59E0B]/20"
+                          vote === "approve" ? "bg-[#3B82F6]/10 border-[#3B82F6]/20" : "bg-[#F59E0B]/10 border-[#F59E0B]/20"
                         }`}>
                           <span>{p?.emoji || "😎"}</span>
                           <span className="text-sm text-white flex-1">{p?.name}</span>
-                          <span className={`text-xs font-bold ${vote === "approve" ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
+                          <span className={`text-xs font-bold ${vote === "approve" ? "text-[#3B82F6]" : "text-[#F59E0B]"}`}>
                             {vote === "approve" ? "👍 Approve" : "👎 Reject"}
                           </span>
                         </div>
@@ -718,25 +718,25 @@ export default function AvalonPage() {
             })()}
 
             <div className="text-center mb-4">
-              <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold">Quest {avalon.quest_number}</p>
+              <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold">Mission {avalon.quest_number}</p>
               {isLeader ? (
                 <>
                   <p className="text-[#F59E0B] font-bold text-base mt-1">You are the Leader</p>
                   <div className="bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-lg px-4 py-2 mt-2 inline-block">
-                    <p className="text-[#F59E0B] font-bold text-lg">Select {currentQuestSize} players for this quest</p>
+                    <p className="text-[#F59E0B] font-bold text-lg">Select {currentQuestSize} operatives for this mission</p>
                     <p className="text-[10px] text-[#A78BFA] mt-0.5">Everyone will vote to approve or reject your team</p>
                   </div>
                 </>
               ) : (
                 <>
                   <p className="text-white text-sm mt-1">
-                    <span className="font-bold">{leader?.emoji} {leader?.name}</span> is proposing a team of {currentQuestSize}
+                    <span className="font-bold">{leader?.emoji} {leader?.name}</span> is proposing a team of {currentQuestSize} for this mission
                   </p>
                   <p className="text-[10px] text-[#A78BFA] mt-1">You&apos;ll vote to approve or reject the team</p>
                 </>
               )}
               {requiresTwoFails && (
-                <p className="text-[10px] text-[#F59E0B] mt-2">⚠️ This quest needs 2 fails to fail</p>
+                <p className="text-[10px] text-[#F59E0B] mt-2">⚠️ This mission needs 2 fails to fail</p>
               )}
             </div>
 
@@ -815,7 +815,7 @@ export default function AvalonPage() {
                 {allVoted ? "Vote Results" : "Vote on Team"}
               </p>
               <p className="text-white text-xs mt-1">
-                {leader?.emoji} {leader?.name}&apos;s team for Quest {avalon.quest_number}
+                {leader?.emoji} {leader?.name}&apos;s team for Mission {avalon.quest_number}
               </p>
             </div>
 
@@ -842,11 +842,11 @@ export default function AvalonPage() {
                   const vote = avalon.votes[pid];
                   return (
                     <div key={pid} className={`rounded-lg px-3 py-2 flex items-center gap-2 border ${
-                      vote === "approve" ? "bg-[#10B981]/10 border-[#10B981]/30" : "bg-[#F59E0B]/10 border-[#F59E0B]/30"
+                      vote === "approve" ? "bg-[#3B82F6]/10 border-[#3B82F6]/30" : "bg-[#F59E0B]/10 border-[#F59E0B]/30"
                     }`}>
                       <span className="text-lg">{p?.emoji || "😎"}</span>
                       <span className="font-medium text-sm text-white flex-1">{p?.name}</span>
-                      <span className={`text-xs font-bold ${vote === "approve" ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
+                      <span className={`text-xs font-bold ${vote === "approve" ? "text-[#3B82F6]" : "text-[#F59E0B]"}`}>
                         {vote === "approve" ? "👍 Approve" : "👎 Reject"}
                       </span>
                     </div>
@@ -871,8 +871,8 @@ export default function AvalonPage() {
                 disabled={submitting}
                 className={`py-4 rounded-xl text-lg font-bold transition-colors duration-200 touch-manipulation ${
                   myVote === "approve"
-                    ? "bg-[#10B981] text-white"
-                    : "bg-[#10B981]/20 border-2 border-[#10B981] text-[#10B981] active:bg-[#10B981]/40"
+                    ? "bg-[#3B82F6] text-white"
+                    : "bg-[#3B82F6]/20 border-2 border-[#3B82F6] text-[#3B82F6] active:bg-[#3B82F6]/40"
                 }`}
               >
                 👍 Approve
@@ -928,8 +928,8 @@ export default function AvalonPage() {
               const approveCount = Object.values(lastVote.votes).filter((v) => v === "approve").length;
               const rejectCount = Object.values(lastVote.votes).filter((v) => v === "reject").length;
               return (
-                <div className="bg-[#10B981]/10 border border-[#10B981]/20 rounded-xl p-3 mb-3">
-                  <p className="text-[10px] text-[#10B981] uppercase tracking-wide font-semibold mb-2 text-center">
+                <div className="bg-[#3B82F6]/10 border border-[#3B82F6]/20 rounded-xl p-3 mb-3">
+                  <p className="text-[10px] text-[#3B82F6] uppercase tracking-wide font-semibold mb-2 text-center">
                     Team Approved ({approveCount} Approve, {rejectCount} Reject)
                   </p>
                   <div className="space-y-1">
@@ -939,11 +939,11 @@ export default function AvalonPage() {
                       if (!vote) return null;
                       return (
                         <div key={pid} className={`rounded-lg px-3 py-1.5 flex items-center gap-2 border ${
-                          vote === "approve" ? "bg-[#10B981]/10 border-[#10B981]/20" : "bg-[#F59E0B]/10 border-[#F59E0B]/20"
+                          vote === "approve" ? "bg-[#3B82F6]/10 border-[#3B82F6]/20" : "bg-[#F59E0B]/10 border-[#F59E0B]/20"
                         }`}>
                           <span>{p?.emoji || "😎"}</span>
                           <span className="text-sm text-white flex-1">{p?.name}</span>
-                          <span className={`text-xs font-bold ${vote === "approve" ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
+                          <span className={`text-xs font-bold ${vote === "approve" ? "text-[#3B82F6]" : "text-[#F59E0B]"}`}>
                             {vote === "approve" ? "👍 Approve" : "👎 Reject"}
                           </span>
                         </div>
@@ -955,15 +955,15 @@ export default function AvalonPage() {
             })()}
 
             <div className="text-center mb-4">
-              <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold">Quest {avalon.quest_number}</p>
+              <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold">Mission {avalon.quest_number}</p>
               <p className={`text-[10px] mt-1 font-semibold ${requiresTwoFails ? "text-[#F59E0B]" : "text-[#A78BFA]"}`}>
-                {requiresTwoFails ? "⚠️ Needs 2 fails to fail this quest" : "1 fail is enough to fail this quest"}
+                {requiresTwoFails ? "⚠️ Needs 2 fails to sabotage this mission" : "1 fail is enough to sabotage this mission"}
               </p>
             </div>
 
             {/* Team on quest */}
             <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl p-3 mb-4">
-              <p className="text-[10px] text-[#A78BFA] mb-2 font-semibold text-center">Quest Team</p>
+              <p className="text-[10px] text-[#A78BFA] mb-2 font-semibold text-center">Mission Team</p>
               <div className="flex flex-wrap gap-2 justify-center">
                 {avalon.team.map((pid) => {
                   const p = playerById(pid);
@@ -996,15 +996,15 @@ export default function AvalonPage() {
                   const questFailed = requiresTwoFails ? failCount >= 2 : failCount >= 1;
                   return (
                     <div className={`rounded-2xl p-6 border-2 ${
-                      questFailed ? "bg-[#F43F5E]/10 border-[#F43F5E]/30" : "bg-[#10B981]/10 border-[#10B981]/30"
+                      questFailed ? "bg-[#EF4444]/10 border-[#EF4444]/30" : "bg-[#3B82F6]/10 border-[#3B82F6]/30"
                     }`}>
                       <p className="text-4xl mb-2">{questFailed ? "❌" : "✅"}</p>
-                      <p className={`text-xl font-bold ${questFailed ? "text-[#F43F5E]" : "text-[#10B981]"}`}>
-                        Quest {questFailed ? "Failed" : "Succeeded"}!
+                      <p className={`text-xl font-bold ${questFailed ? "text-[#EF4444]" : "text-[#3B82F6]"}`}>
+                        Mission {questFailed ? "Sabotaged" : "Succeeded"}!
                       </p>
                       <div className="flex gap-4 justify-center mt-2">
-                        <span className="text-sm text-[#10B981] font-bold">✅ {Object.values(avalon.quest_votes).filter((v) => v === "success").length} Success</span>
-                        <span className="text-sm text-[#F43F5E] font-bold">❌ {failCount} Fail</span>
+                        <span className="text-sm text-[#3B82F6] font-bold">✅ {Object.values(avalon.quest_votes).filter((v) => v === "success").length} Success</span>
+                        <span className="text-sm text-[#EF4444] font-bold">❌ {failCount} Fail</span>
                       </div>
                     </div>
                   );
@@ -1018,13 +1018,13 @@ export default function AvalonPage() {
         {onTeam && !myQuestSubmitted && !allVotedQuest && (
           <div className="shrink-0 px-4 pb-4 pt-2 bg-[#0F0F23]">
             <div className="max-w-sm mx-auto">
-              <p className="text-xs text-[#A78BFA] text-center mb-2">Play your quest card</p>
+              <p className="text-xs text-[#A78BFA] text-center mb-2">Play your mission card</p>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => submitQuestVote("success")}
                   disabled={submitting}
-                  className="py-4 rounded-xl text-lg font-bold bg-[#10B981]/20 border-2 border-[#10B981] text-[#10B981] active:bg-[#10B981]/40 touch-manipulation"
+                  className="py-4 rounded-xl text-lg font-bold bg-[#3B82F6]/20 border-2 border-[#3B82F6] text-[#3B82F6] active:bg-[#3B82F6]/40 touch-manipulation"
                 >
                   ✅ Success
                 </button>
@@ -1040,7 +1040,7 @@ export default function AvalonPage() {
                 )}
               </div>
               {isGoodRole(myRole!) && (
-                <p className="text-[10px] text-[#10B981] text-center mt-2">Good players must play Success</p>
+                <p className="text-[10px] text-[#3B82F6] text-center mt-2">Agents must play Success</p>
               )}
             </div>
           </div>
@@ -1076,12 +1076,12 @@ export default function AvalonPage() {
             <QuestTracker />
 
             <div className="text-center mb-4">
-              <p className="text-3xl mb-2">🗡️</p>
-              <p className="text-xl font-bold text-[#F43F5E]">Assassination</p>
+              <p className="text-3xl mb-2">🎯</p>
+              <p className="text-xl font-bold text-[#EF4444]">Final Identification</p>
               <p className="text-sm text-[#A78BFA] mt-1">
                 {isAssassin
-                  ? "Good won 3 quests. Pick who you think is Merlin!"
-                  : "The Assassin is choosing their target..."}
+                  ? "Agents won 3 missions. Pick who you think is the Detective!"
+                  : "The Godfather is choosing their target..."}
               </p>
             </div>
 
@@ -1104,7 +1104,7 @@ export default function AvalonPage() {
                     >
                       <span className="text-xl">{p.emoji || "😎"}</span>
                       <span className="font-medium text-sm text-white flex-1 text-left">{p.name}</span>
-                      {selected && <span className="text-[#F43F5E] text-lg">🗡️</span>}
+                      {selected && <span className="text-[#EF4444] text-lg">🎯</span>}
                     </button>
                   );
                 })}
@@ -1112,7 +1112,7 @@ export default function AvalonPage() {
             ) : (
               <div className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl py-6 px-6">
                 <p className="text-[#A78BFA] text-center text-sm animate-pulse-soft">
-                  The Assassin is deciding...
+                  The Godfather is deciding...
                 </p>
               </div>
             )}
@@ -1126,9 +1126,9 @@ export default function AvalonPage() {
                 type="button"
                 onClick={submitAssassination}
                 disabled={!assassinTarget || submitting}
-                className="w-full bg-[#F43F5E] active:bg-[#E11D48] disabled:opacity-50 text-white font-bold py-4 rounded-xl text-lg touch-manipulation"
+                className="w-full bg-[#EF4444] active:bg-[#DC2626] disabled:opacity-50 text-white font-bold py-4 rounded-xl text-lg touch-manipulation"
               >
-                {submitting ? "..." : "Assassinate"}
+                {submitting ? "..." : "Expose the Detective"}
               </button>
             </div>
           </div>
@@ -1149,24 +1149,24 @@ export default function AvalonPage() {
         <QuestTracker />
 
         <div className={`rounded-2xl p-6 w-full max-w-sm text-center border-2 mb-4 ${
-          isGoodWinner ? "bg-[#10B981]/10 border-[#10B981]/30" : "bg-[#F43F5E]/10 border-[#F43F5E]/30"
+          isGoodWinner ? "bg-[#3B82F6]/10 border-[#3B82F6]/30" : "bg-[#EF4444]/10 border-[#EF4444]/30"
         }`}>
-          <p className="text-4xl mb-2">{isGoodWinner ? "⚔️" : "💀"}</p>
-          <p className={`text-2xl font-bold ${isGoodWinner ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
-            {isGoodWinner ? "Good Wins!" : "Evil Wins!"}
+          <p className="text-4xl mb-2">{isGoodWinner ? "🔵" : "🔴"}</p>
+          <p className={`text-2xl font-bold ${isGoodWinner ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
+            {isGoodWinner ? "Agents Win!" : "Moles Win!"}
           </p>
           <p className="text-sm text-[#A78BFA] mt-1">{avalon.win_reason}</p>
           {avalon.assassination_target && (
             <p className="text-xs text-[#A78BFA] mt-2">
-              🗡️ Assassin targeted: {playerById(avalon.assassination_target)?.name}
-              {revealedRoles[avalon.assassination_target] === "merlin" ? " (was Merlin!)" : " (not Merlin)"}
+              🎯 Godfather targeted: {playerById(avalon.assassination_target)?.name}
+              {revealedRoles[avalon.assassination_target] === "merlin" ? " (was the Detective!)" : " (not the Detective)"}
             </p>
           )}
         </div>
 
         {/* Revealed roles */}
         <div className="w-full max-w-sm mb-6">
-          <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold mb-2">All Roles Revealed</p>
+          <p className="text-[10px] text-[#A78BFA] uppercase tracking-wide font-semibold mb-2">All Identities Revealed</p>
           <div className="space-y-1.5">
             {avalon.player_order.map((pid) => {
               const p = playerById(pid);
@@ -1175,19 +1175,19 @@ export default function AvalonPage() {
               const good = isGoodRole(role);
               return (
                 <div key={pid} className={`rounded-xl px-3 py-2.5 flex items-center gap-2.5 border ${
-                  good ? "bg-[#10B981]/10 border-[#10B981]/30" : "bg-[#F43F5E]/10 border-[#F43F5E]/30"
+                  good ? "bg-[#3B82F6]/10 border-[#3B82F6]/30" : "bg-[#EF4444]/10 border-[#EF4444]/30"
                 }`}>
                   <span className="text-xl">{p.emoji || "😎"}</span>
                   <div className="flex-1">
                     <p className="font-medium text-sm text-white">{p.name}</p>
-                    <p className={`text-xs ${good ? "text-[#10B981]" : "text-[#F43F5E]"}`}>
+                    <p className={`text-xs ${good ? "text-[#3B82F6]" : "text-[#EF4444]"}`}>
                       {getRoleEmoji(role)} {getRoleLabel(role)}
                     </p>
                   </div>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    good ? "bg-[#10B981]/20 text-[#10B981]" : "bg-[#F43F5E]/20 text-[#F43F5E]"
+                    good ? "bg-[#3B82F6]/20 text-[#3B82F6]" : "bg-[#EF4444]/20 text-[#EF4444]"
                   }`}>
-                    {good ? "Good" : "Evil"}
+                    {good ? "Agents" : "Moles"}
                   </span>
                 </div>
               );
@@ -1219,5 +1219,5 @@ export default function AvalonPage() {
   }
 
   // Fallback
-  return <div className="min-h-screen flex items-center justify-center"><div className="text-4xl">🏰</div></div>;
+  return <div className="min-h-screen flex items-center justify-center"><div className="text-4xl">🕵️</div></div>;
 }
