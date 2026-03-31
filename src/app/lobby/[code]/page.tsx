@@ -511,7 +511,8 @@ export default function LobbyPage() {
                 <span className="text-3xl">🧮</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Math Race</p>
-                  <p className="text-xs text-[#A78BFA]">Solve math problems as fast as you can</p>
+                  <p className="text-xs text-[#A78BFA]">Race to solve math problems faster than everyone else</p>
+                  <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">2–20 players · ~2–5 min</p>
                 </div>
               </button>
               <button
@@ -519,10 +520,11 @@ export default function LobbyPage() {
                 onClick={() => setGameType("wits")}
                 className="w-full bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-xl p-4 flex items-center gap-4 active:bg-[#312E81] transition-colors duration-200"
               >
-                <span className="text-3xl">🎲</span>
+                <span className="text-3xl">🎯</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Best Guess</p>
-                  <p className="text-xs text-[#A78BFA]">Guess the answer and bet on the best one</p>
+                  <p className="text-xs text-[#A78BFA]">Guess the answer, then bet on who&apos;s closest</p>
+                  <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">2–20 players · ~15–20 min</p>
                 </div>
               </button>
               <button
@@ -533,7 +535,8 @@ export default function LobbyPage() {
                 <span className="text-3xl">🕵️</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Undercover</p>
-                  <p className="text-xs text-[#A78BFA]">Spies, moles, and social deduction (5-10 players)</p>
+                  <p className="text-xs text-[#A78BFA]">Spies, moles, and social deduction — find the traitors before they sabotage your missions</p>
+                  <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">5–10 players · ~20–40 min</p>
                 </div>
               </button>
               <button
@@ -544,8 +547,8 @@ export default function LobbyPage() {
                 <span className="text-3xl">🔍</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Odd One Out</p>
-                  <p className="text-xs text-[#A78BFA]">4-10 players · ~5-8 min</p>
-                  <p className="text-xs text-[#7C3AED]/80">One player doesn't know the secret. Find them before time runs out — or bluff your way through.</p>
+                  <p className="text-xs text-[#A78BFA]">One player doesn&apos;t know the secret location. Find them before time runs out — or bluff your way through</p>
+                  <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">4–10 players · ~5–8 min</p>
                 </div>
               </button>
             </div>
