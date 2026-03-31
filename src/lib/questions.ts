@@ -1,4 +1,4 @@
-import { Question } from "./types";
+import { Question, Difficulty } from "./types";
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -25,32 +25,54 @@ function generateWrongAnswers(correct: number): number[] {
   return Array.from(wrongs);
 }
 
-function generateQuestion(id: number): Question {
+const DIFFICULTY_RANGES = {
+  easy: {
+    add: { min: 1, max: 10 },
+    sub: { min: 5, max: 20 },
+    mul: { min: 1, max: 5 },
+    div: { min: 1, max: 5 },
+  },
+  medium: {
+    add: { min: 2, max: 50 },
+    sub: { min: 10, max: 99 },
+    mul: { min: 2, max: 12 },
+    div: { min: 2, max: 12 },
+  },
+  hard: {
+    add: { min: 50, max: 500 },
+    sub: { min: 100, max: 999 },
+    mul: { min: 5, max: 25 },
+    div: { min: 3, max: 20 },
+  },
+};
+
+function generateQuestion(id: number, difficulty: Difficulty): Question {
+  const ranges = DIFFICULTY_RANGES[difficulty];
   const op = randomInt(0, 3);
   let a: number, b: number, answer: number, text: string;
 
   switch (op) {
     case 0: // addition
-      a = randomInt(2, 50);
-      b = randomInt(2, 50);
+      a = randomInt(ranges.add.min, ranges.add.max);
+      b = randomInt(ranges.add.min, ranges.add.max);
       answer = a + b;
       text = `${a} + ${b}`;
       break;
     case 1: // subtraction
-      a = randomInt(10, 99);
-      b = randomInt(2, a);
+      a = randomInt(ranges.sub.min, ranges.sub.max);
+      b = randomInt(Math.max(1, ranges.sub.min - 5), a);
       answer = a - b;
-      text = `${a} - ${b}`;
+      text = `${a} − ${b}`;
       break;
     case 2: // multiplication
-      a = randomInt(2, 12);
-      b = randomInt(2, 12);
+      a = randomInt(ranges.mul.min, ranges.mul.max);
+      b = randomInt(ranges.mul.min, ranges.mul.max);
       answer = a * b;
       text = `${a} × ${b}`;
       break;
     default: // division (no remainders)
-      b = randomInt(2, 12);
-      answer = randomInt(2, 12);
+      b = randomInt(ranges.div.min, ranges.div.max);
+      answer = randomInt(ranges.div.min, ranges.div.max);
       a = b * answer;
       text = `${a} ÷ ${b}`;
       break;
@@ -62,6 +84,11 @@ function generateQuestion(id: number): Question {
   return { id, text, options, answer };
 }
 
-export function generateQuestions(count: number): Question[] {
-  return Array.from({ length: count }, (_, i) => generateQuestion(i));
+export function generateQuestions(
+  count: number,
+  difficulty: Difficulty = "medium"
+): Question[] {
+  return Array.from({ length: count }, (_, i) =>
+    generateQuestion(i, difficulty)
+  );
 }
