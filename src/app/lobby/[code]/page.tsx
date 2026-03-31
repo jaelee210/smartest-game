@@ -11,6 +11,7 @@ import { generateQuestions } from "@/lib/questions";
 import { generateTriviaQuestions } from "@/lib/trivia";
 import { pickRandomLocation } from "@/lib/locations";
 import { OddOneOutState } from "@/lib/types";
+import { randomBotName, randomBotEmoji, BOT_MIN_PLAYERS } from "@/lib/bots";
 
 const WW_CATEGORIES: { value: WWCategory; label: string; emoji: string }[] = [
   { value: "mixed", label: "Mixed", emoji: "🎲" },
@@ -100,8 +101,33 @@ export default function LobbyPage() {
   // Odd One Out settings
   const [oooTimerMinutes, setOooTimerMinutes] = useState(5);
 
+  // Bot filling
+  const [fillingBots, setFillingBots] = useState(false);
+
   function toggleAvalonRole(role: AvalonRole) {
     setAvalonRoles((prev) => prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]);
+  }
+
+  async function handleFillWithBots() {
+    if (!game || !isHost || fillingBots) return;
+    const min = gameType ? (BOT_MIN_PLAYERS[gameType] ?? 2) : 4;
+    const botsNeeded = Math.max(0, min - players.length);
+    if (botsNeeded === 0) return;
+    setFillingBots(true);
+    const existingNames = players.map((p) => p.name);
+    for (let i = 0; i < botsNeeded; i++) {
+      const name = randomBotName(existingNames);
+      existingNames.push(name);
+      const emoji = randomBotEmoji();
+      await supabase.from("players").insert({
+        game_id: game.id,
+        name,
+        emoji,
+        is_host: false,
+        is_bot: true,
+      });
+    }
+    setFillingBots(false);
   }
 
   useEffect(() => {
@@ -481,10 +507,21 @@ export default function LobbyPage() {
                 <div key={p.id} className="bg-[#1E1B4B] border border-[#7C3AED]/15 rounded-lg px-3 py-2 flex items-center gap-2">
                   <span className="text-lg">{p.emoji || "😎"}</span>
                   <span className="font-medium flex-1 text-sm">{p.name}</span>
+                  {p.is_bot && <span className="text-[10px] text-[#A78BFA]/60 font-medium">🤖 Bot</span>}
                   {p.is_host && <span className="text-[10px] bg-[#7C3AED] px-2 py-0.5 rounded-full font-bold">Host</span>}
                 </div>
               ))}
             </div>
+            {isHost && (
+              <button
+                type="button"
+                onClick={handleFillWithBots}
+                disabled={fillingBots}
+                className="mt-2 w-full bg-[#1E1B4B] border border-[#7C3AED]/20 active:bg-[#312E81] disabled:opacity-50 text-[#A78BFA] font-semibold py-2.5 rounded-xl text-sm transition-colors duration-200"
+              >
+                {fillingBots ? "Adding bots…" : "🤖 Fill with Bots"}
+              </button>
+            )}
           </div>
 
           {/* Host: Pick a game */}

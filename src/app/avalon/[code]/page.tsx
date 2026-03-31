@@ -443,6 +443,210 @@ export default function AvalonPage() {
     setSubmitting(false);
   }
 
+  // ── BOT LOGIC (host-driven) ─────────────────────────────────────────────
+
+  // Role reveal: bots mark ready
+  useEffect(() => {
+    if (!isHost || !avalon || avalon.phase !== "role_reveal" || !game) return;
+    const gameId = game.id;
+    const bots = players.filter((p) => p.is_bot && !avalon.ready_players.includes(p.id));
+    if (!bots.length) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const bot of bots) {
+      const t = setTimeout(async () => {
+        if (cancelled) return;
+        const fresh = await fetchFreshAvalon();
+        if (!fresh || fresh.phase !== "role_reveal") return;
+        if (fresh.ready_players.includes(bot.id)) return;
+        const newReady = [...fresh.ready_players, bot.id];
+        if (newReady.length >= fresh.player_order.length) {
+          await supabase.from("games").update({
+            avalon_state: { ...fresh, phase: "team_proposal", ready_players: newReady },
+            status: "playing",
+          }).eq("id", gameId);
+        } else {
+          await supabase.from("games").update({
+            avalon_state: { ...fresh, ready_players: newReady },
+          }).eq("id", gameId);
+        }
+      }, 2000 + Math.random() * 4000);
+      timers.push(t);
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, avalon?.phase, game?.id]);
+
+  // Team proposal: if the leader is a bot, they pick a random team
+  useEffect(() => {
+    if (!isHost || !avalon || avalon.phase !== "team_proposal" || !game) return;
+    const gameId = game.id;
+    const leaderId = avalon.player_order[avalon.leader_index];
+    const leader = players.find((p) => p.id === leaderId);
+    if (!leader?.is_bot) return;
+    const questSize = (AVALON_QUEST_SIZES[avalon.player_order.length] || [])[avalon.quest_number - 1] || 2;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      const fresh = await fetchFreshAvalon();
+      if (!fresh || fresh.phase !== "team_proposal") return;
+      if (fresh.player_order[fresh.leader_index] !== leaderId) return;
+      const shuffled = [...fresh.player_order].sort(() => Math.random() - 0.5);
+      const team = shuffled.slice(0, questSize);
+      await supabase.from("games").update({
+        avalon_state: { ...fresh, phase: "team_vote", team, votes: {} },
+      }).eq("id", gameId);
+    }, 3000 + Math.random() * 5000);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, avalon?.phase, avalon?.leader_index, avalon?.quest_number, game?.id]);
+
+  // Team vote: bots vote sequentially
+  useEffect(() => {
+    if (!isHost || !avalon || avalon.phase !== "team_vote" || !game) return;
+    const gameId = game.id;
+    const bots = players.filter((p) => p.is_bot && !(p.id in (avalon.votes || {})));
+    if (!bots.length) return;
+    let cancelled = false;
+
+    async function processBotVotes() {
+      for (const bot of bots) {
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 800 + Math.random() * 2200));
+        if (cancelled) return;
+        const fresh = await fetchFreshAvalon();
+        if (!fresh || fresh.phase !== "team_vote") return;
+        if (bot.id in fresh.votes) continue;
+        const vote: "approve" | "reject" = Math.random() < 0.6 ? "approve" : "reject";
+        const newVotes = { ...fresh.votes, [bot.id]: vote };
+        if (Object.keys(newVotes).length >= fresh.player_order.length) {
+          const approves = Object.values(newVotes).filter((v) => v === "approve").length;
+          const approved = approves > fresh.player_order.length / 2;
+          const historyEntry = { team: fresh.team, leader: fresh.player_order[fresh.leader_index], votes: newVotes, approved };
+          if (approved) {
+            await supabase.from("games").update({
+              avalon_state: { ...fresh, phase: "quest", votes: newVotes, vote_history: [...fresh.vote_history, historyEntry], vote_track: 0, quest_votes: {} },
+            }).eq("id", gameId);
+          } else {
+            const newVoteTrack = fresh.vote_track + 1;
+            if (newVoteTrack >= 5) {
+              const revealedRoles: Record<string, AvalonRole> = {};
+              for (const p of players) { if (p.avalon_role) revealedRoles[p.id] = p.avalon_role as AvalonRole; }
+              await supabase.from("games").update({
+                status: "finished",
+                avalon_state: { ...fresh, phase: "game_over", votes: newVotes, vote_history: [...fresh.vote_history, historyEntry], vote_track: newVoteTrack, winner: "evil", win_reason: "5 team proposals rejected in a row", revealed_roles: revealedRoles },
+              }).eq("id", gameId);
+            } else {
+              const nextLeader = (fresh.leader_index + 1) % fresh.player_order.length;
+              await supabase.from("games").update({
+                avalon_state: { ...fresh, phase: "team_proposal", votes: newVotes, vote_history: [...fresh.vote_history, historyEntry], vote_track: newVoteTrack, leader_index: nextLeader, team: [] },
+              }).eq("id", gameId);
+            }
+          }
+        } else {
+          await supabase.from("games").update({
+            avalon_state: { ...fresh, votes: newVotes },
+          }).eq("id", gameId);
+        }
+      }
+    }
+
+    const t = setTimeout(processBotVotes, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, avalon?.phase, avalon?.vote_track, avalon?.quest_number, game?.id]);
+
+  // Quest vote: bots on the team vote sequentially
+  useEffect(() => {
+    if (!isHost || !avalon || avalon.phase !== "quest" || !game) return;
+    const gameId = game.id;
+    const botsOnTeam = players.filter((p) => p.is_bot && avalon.team.includes(p.id) && !(p.id in (avalon.quest_votes || {})));
+    if (!botsOnTeam.length) return;
+    let cancelled = false;
+
+    async function processBotQuestVotes() {
+      for (const bot of botsOnTeam) {
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 800 + Math.random() * 2200));
+        if (cancelled) return;
+        const fresh = await fetchFreshAvalon();
+        if (!fresh || fresh.phase !== "quest") return;
+        if (bot.id in fresh.quest_votes) continue;
+        const botRole = bot.avalon_role as AvalonRole | undefined;
+        const isEvilBot = botRole ? EVIL_ROLES.includes(botRole) : false;
+        const vote: "success" | "fail" = isEvilBot && Math.random() < 0.7 ? "fail" : "success";
+        const newQuestVotes = { ...fresh.quest_votes, [bot.id]: vote };
+        const freshRequiresTwoFails = fresh.quest_number === 4 && fresh.player_order.length >= 7;
+        if (Object.keys(newQuestVotes).length >= fresh.team.length) {
+          const failCount = Object.values(newQuestVotes).filter((v) => v === "fail").length;
+          const questFailed = freshRequiresTwoFails ? failCount >= 2 : failCount >= 1;
+          const result = questFailed ? "fail" : "success";
+          const newResults = [...fresh.quest_results, result] as ("success" | "fail")[];
+          const newGoodWins = newResults.filter((r) => r === "success").length;
+          const newEvilWins = newResults.filter((r) => r === "fail").length;
+          if (newEvilWins >= 3) {
+            const revealedRoles: Record<string, AvalonRole> = {};
+            for (const p of players) { if (p.avalon_role) revealedRoles[p.id] = p.avalon_role as AvalonRole; }
+            await supabase.from("games").update({
+              status: "finished",
+              avalon_state: { ...fresh, phase: "game_over", quest_votes: newQuestVotes, quest_results: newResults, winner: "evil", win_reason: "3 missions sabotaged", revealed_roles: revealedRoles },
+            }).eq("id", gameId);
+          } else if (newGoodWins >= 3) {
+            await supabase.from("games").update({
+              avalon_state: { ...fresh, phase: "assassination", quest_votes: newQuestVotes, quest_results: newResults },
+            }).eq("id", gameId);
+          } else {
+            const nextLeader = (fresh.leader_index + 1) % fresh.player_order.length;
+            await supabase.from("games").update({
+              avalon_state: { ...fresh, phase: "team_proposal", quest_votes: newQuestVotes, quest_results: newResults, quest_number: fresh.quest_number + 1, leader_index: nextLeader, team: [], votes: {}, vote_track: 0 },
+            }).eq("id", gameId);
+          }
+        } else {
+          await supabase.from("games").update({
+            avalon_state: { ...fresh, quest_votes: newQuestVotes },
+          }).eq("id", gameId);
+        }
+      }
+    }
+
+    const t = setTimeout(processBotQuestVotes, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, avalon?.phase, avalon?.quest_number, game?.id]);
+
+  // Assassination: if the assassin is a bot, pick a random good player
+  useEffect(() => {
+    if (!isHost || !avalon || avalon.phase !== "assassination" || !game) return;
+    const gameId = game.id;
+    const assassinEntry = Object.entries(roleMap).find(([, r]) => r === "assassin");
+    if (!assassinEntry) return;
+    const assassinId = assassinEntry[0];
+    const assassin = players.find((p) => p.id === assassinId);
+    if (!assassin?.is_bot) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      const fresh = await fetchFreshAvalon();
+      if (!fresh || fresh.phase !== "assassination") return;
+      const goodPlayers = players.filter((p) => {
+        const role = p.avalon_role as AvalonRole | undefined;
+        return role && isGoodRole(role);
+      });
+      if (!goodPlayers.length) return;
+      const target = goodPlayers[Math.floor(Math.random() * goodPlayers.length)];
+      const targetRole = target.avalon_role;
+      const assassinatedMerlin = targetRole === "merlin";
+      const revealedRoles: Record<string, AvalonRole> = {};
+      for (const p of players) { if (p.avalon_role) revealedRoles[p.id] = p.avalon_role as AvalonRole; }
+      await supabase.from("games").update({
+        status: "finished",
+        avalon_state: { ...fresh, phase: "game_over", assassination_target: target.id, winner: assassinatedMerlin ? "evil" : "good", win_reason: assassinatedMerlin ? "Godfather identified the Detective" : "Godfather missed — Detective survives", revealed_roles: revealedRoles },
+      }).eq("id", gameId);
+    }, 3000 + Math.random() * 5000);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, avalon?.phase, game?.id]);
+
   // ── BACK TO LOBBY ──
   async function handleBackToLobby() {
     if (!game) return;

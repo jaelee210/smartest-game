@@ -38,6 +38,7 @@ export default function GamePage() {
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const finishedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const botActiveRef = useRef(false); // prevent restarting bot loops
 
   // Lock to visual viewport
   useEffect(() => {
@@ -147,9 +148,61 @@ export default function GamePage() {
     if (!loading && timeLeft === 0 && !finished) finishGame(score, answers);
   }, [timeLeft, loading, finished, finishGame, score, answers]);
 
+  // ── Bot simulation (host-driven) ──────────────────────────────────────────
+  const myPlayerId = typeof window !== "undefined" ? localStorage.getItem("playerId") : null;
+  const isHost = players.find((p) => p.id === myPlayerId)?.is_host ?? false;
+
+  useEffect(() => {
+    if (!isHost || loading || game?.status !== "playing" || !questions.length) return;
+    const bots = players.filter((p) => p.is_bot);
+    if (!bots.length || botActiveRef.current) return;
+    botActiveRef.current = true;
+
+    const deductPoints = game?.deduct_points ?? false;
+    const cancelFlags: Record<string, boolean> = {};
+
+    for (const bot of bots) {
+      cancelFlags[bot.id] = false;
+      let botScore = bot.score || 0;
+      let qIdx = 0;
+
+      function scheduleNext(id: string) {
+        if (cancelFlags[id] || finishedRef.current) return;
+        const delay = 1000 + Math.random() * 3000;
+        setTimeout(() => {
+          if (cancelFlags[id] || finishedRef.current || qIdx >= questions.length) return;
+          const q = questions[qIdx++];
+          const correct = Math.random() < 0.7;
+          if (correct) botScore++;
+          else if (deductPoints) botScore = Math.max(0, botScore - 1);
+          supabase.from("players").update({ score: botScore }).eq("id", id);
+          scheduleNext(id);
+        }, delay);
+      }
+
+      scheduleNext(bot.id);
+    }
+
+    return () => {
+      for (const id of Object.keys(cancelFlags)) cancelFlags[id] = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, loading, game?.status, game?.id]);
+
+  // Mark bots as finished when game ends
+  useEffect(() => {
+    if (!isHost || !finished) return;
+    const bots = players.filter((p) => p.is_bot);
+    if (!bots.length) return;
+    for (const bot of bots) {
+      supabase.from("players").update({ finished_at: new Date().toISOString() }).eq("id", bot.id);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished, isHost]);
+
   async function updateScoreRealtime(newScore: number) {
-    const playerId = localStorage.getItem("playerId");
-    if (playerId) await supabase.from("players").update({ score: newScore }).eq("id", playerId);
+    const pid = localStorage.getItem("playerId");
+    if (pid) await supabase.from("players").update({ score: newScore }).eq("id", pid);
   }
 
   function processAnswer(userAnswer: number) {

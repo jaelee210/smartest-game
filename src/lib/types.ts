@@ -119,6 +119,7 @@ export interface Player {
   name: string;
   emoji: string;
   is_host: boolean;
+  is_bot: boolean;
   score: number;
   answers: { questionId: number; selected: number; correct: boolean }[];
   is_ready: boolean;
