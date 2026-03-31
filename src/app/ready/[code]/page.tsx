@@ -107,6 +107,22 @@ export default function ReadyPage() {
     }
   }, [allReady, loading, startGame]);
 
+  // Auto-ready bots (host-driven)
+  useEffect(() => {
+    if (loading || !game) return;
+    const pid = localStorage.getItem("playerId");
+    const me = players.find((p) => p.id === pid);
+    if (!me?.is_host) return;
+    const botsNotReady = players.filter((p) => p.is_bot && !p.is_ready);
+    if (botsNotReady.length === 0) return;
+    botsNotReady.forEach((bot, i) => {
+      setTimeout(async () => {
+        await supabase.from("players").update({ is_ready: true }).eq("id", bot.id);
+      }, 600 + i * 400);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, game?.id, players.length]);
+
   async function handleReady() {
     const playerId = localStorage.getItem("playerId");
     if (!playerId) return;

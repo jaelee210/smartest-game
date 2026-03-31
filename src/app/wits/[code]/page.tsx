@@ -514,6 +514,92 @@ export default function WitsPage() {
     });
   }
 
+  // ── Bot logic (guess phase) ──────────────────────────────────────────────
+  useEffect(() => {
+    if (!isHost || !game || phase !== "guess" || !question) return;
+    const bots = players.filter((p) => p.is_bot && !(p.id in guesses));
+    if (!bots.length) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const bot of bots) {
+      const t = setTimeout(async () => {
+        if (cancelled || phaseRef.current !== "guess") return;
+        const answer = question.answer;
+        const variation = 0.3;
+        const mult = 1 + (Math.random() * 2 * variation - variation);
+        const guess = Math.round(answer * mult);
+        await supabase.rpc("ww_submit_guess", {
+          p_game_id: game.id,
+          p_player_id: bot.id,
+          p_guess: guess,
+        });
+      }, 3000 + Math.random() * 12000);
+      timers.push(t);
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, phase, round, game?.id]);
+
+  // ── Bot logic (bet phase) ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isHost || !game || phase !== "bet") return;
+    const bots = players.filter((p) => p.is_bot);
+    if (!bots.length) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const bot of bots) {
+      const t = setTimeout(async () => {
+        if (cancelled || phaseRef.current !== "bet") return;
+        const botScore = players.find((p) => p.id === bot.id)?.score || 0;
+        const chipPool = Math.max(2, botScore + 10);
+        const cards = groupGuesses(guesses, players);
+        const botGuessVal = guesses[bot.id];
+        const betMap: Record<string, number> = {};
+        if (botGuessVal !== undefined && cards.length > 0) {
+          const ownChips = Math.ceil(chipPool * 0.5);
+          betMap[String(botGuessVal)] = ownChips;
+          let remaining = chipPool - ownChips;
+          const otherCards = cards.filter((c) => c.val !== botGuessVal);
+          if (otherCards.length > 0 && remaining > 0) {
+            const pick = otherCards[Math.floor(Math.random() * otherCards.length)];
+            betMap[String(pick.val)] = remaining;
+          }
+        } else if (cards.length > 0) {
+          const pick = cards[Math.floor(Math.random() * cards.length)];
+          betMap[String(pick.val)] = chipPool;
+        }
+        if (Object.keys(betMap).length > 0) {
+          await supabase.from("players").update({ ww_my_bets: betMap }).eq("id", bot.id);
+        }
+      }, 3000 + Math.random() * 10000);
+      timers.push(t);
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, phase, round, game?.id]);
+
+  // ── Bot logic (reveal phase — mark ready) ───────────────────────────────
+  useEffect(() => {
+    if (!isHost || !game || phase !== "reveal") return;
+    const readySet = new Set(game.ww_ready || []);
+    const bots = players.filter((p) => p.is_bot && !readySet.has(p.id));
+    if (!bots.length) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const bot of bots) {
+      const t = setTimeout(async () => {
+        if (cancelled || phaseRef.current !== "reveal") return;
+        await supabase.rpc("ww_mark_ready", {
+          p_game_id: game.id,
+          p_player_id: bot.id,
+        });
+      }, 4000 + Math.random() * 8000);
+      timers.push(t);
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, phase, round, game?.id]);
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center"><div className="text-4xl">🎲</div></div>;
   }

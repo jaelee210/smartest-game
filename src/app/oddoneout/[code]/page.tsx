@@ -805,6 +805,135 @@ export default function OddOneOutPage() {
     setSubmitting(false);
   }
 
+  // ── Bot logic (host-driven) ─────────────────────────────────────────────
+
+  // Location reveal: bots mark ready
+  useEffect(() => {
+    if (!isHost || !ooo || ooo.phase !== "location_reveal" || !game) return;
+    const bots = players.filter((p) => p.is_bot && !ooo.ready_players.includes(p.id));
+    if (!bots.length) return;
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const bot of bots) {
+      const t = setTimeout(async () => {
+        if (cancelled) return;
+        await supabase.rpc("ooo_mark_ready", { p_game_id: game.id, p_player_id: bot.id });
+        const [fresh, countResult] = await Promise.all([
+          fetchFresh(),
+          supabase.from("players").select("id", { count: "exact", head: true }).eq("game_id", game.id),
+        ]);
+        if (!fresh || fresh.phase !== "location_reveal") return;
+        const playerCount = countResult.count ?? players.length;
+        if (fresh.ready_players.length >= playerCount) {
+          await supabase.from("games").update({
+            status: "playing",
+            oddoneout_state: { ...fresh, phase: "discussion" },
+          }).eq("id", game.id);
+        }
+      }, 2000 + Math.random() * 4000);
+      timers.push(t);
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, ooo?.phase, game?.id]);
+
+  // Discussion: auto-pass turn when it's a bot's turn
+  useEffect(() => {
+    if (!isHost || !ooo || ooo.phase !== "discussion" || !game) return;
+    const currentTurnId = ooo.turn_order[ooo.turn_index % ooo.turn_order.length];
+    const currentBot = players.find((p) => p.is_bot && p.id === currentTurnId);
+    if (!currentBot) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      const fresh = await fetchFresh();
+      if (!fresh || fresh.phase !== "discussion") return;
+      if (fresh.turn_order[fresh.turn_index % fresh.turn_order.length] !== currentBot.id) return;
+      await supabase.from("games").update({
+        oddoneout_state: { ...fresh, turn_index: fresh.turn_index + 1 },
+      }).eq("id", game.id);
+    }, 5000 + Math.random() * 5000);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, ooo?.turn_index, ooo?.phase, game?.id]);
+
+  // Discussion: bot spy randomly guesses the location
+  useEffect(() => {
+    if (!isHost || !ooo || ooo.phase !== "discussion" || !game) return;
+    const spyBot = players.find((p) => p.is_bot && p.id === ooo.spy_id);
+    if (!spyBot) return;
+    const timerEnd = new Date(ooo.timer_end).getTime();
+    const now = Date.now();
+    const remaining = timerEnd - now;
+    if (remaining <= 0) return;
+    // Guess at 40-70% through the remaining time
+    const guessAt = remaining * (0.4 + Math.random() * 0.3);
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      const fresh = await fetchFresh();
+      if (!fresh || fresh.phase !== "discussion") return;
+      const allLocations = getLocationNames();
+      const guessedLocation = allLocations[Math.floor(Math.random() * allLocations.length)];
+      const correct = guessedLocation.toLowerCase().trim() === fresh.location.toLowerCase().trim();
+      await supabase.from("games").update({
+        status: "finished",
+        oddoneout_state: { ...fresh, phase: "results", spy_guess: guessedLocation, winner: correct ? "spy" : "players", win_reason: correct ? "guessed_location" : "wrong_guess" },
+      }).eq("id", game.id);
+    }, guessAt);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, ooo?.phase, ooo?.spy_id, game?.id]);
+
+  // Voting: bots submit votes sequentially
+  useEffect(() => {
+    if (!isHost || !ooo || ooo.phase !== "voting" || !game) return;
+    const accusedId = ooo.vote_accusation;
+    const bots = players.filter((p) => p.is_bot && p.id !== accusedId && !(p.id in ooo.votes));
+    if (!bots.length) return;
+    let cancelled = false;
+
+    async function processBotVotes() {
+      for (const bot of bots) {
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 800 + Math.random() * 2200));
+        if (cancelled) return;
+        await supabase.rpc("ooo_submit_vote", {
+          p_game_id: game!.id,
+          p_player_id: bot.id,
+          p_vote: ooo!.spy_id === accusedId ? (Math.random() < 0.5 ? "guilty" : "innocent") : (Math.random() < 0.3 ? "guilty" : "innocent"),
+        });
+        const [fresh, countResult] = await Promise.all([
+          fetchFresh(),
+          supabase.from("players").select("id", { count: "exact", head: true }).eq("game_id", game!.id),
+        ]);
+        if (!fresh || fresh.phase !== "voting") return;
+        const totalPlayers = countResult.count ?? players.length;
+        const guiltyCount = Object.values(fresh.votes).filter((v) => v === "guilty").length;
+        const innocentCount = Object.values(fresh.votes).filter((v) => v === "innocent").length;
+        const majority = Math.ceil(totalPlayers / 2);
+        const allVoted = Object.keys(fresh.votes).length >= totalPlayers - 1;
+        if (guiltyCount >= majority) {
+          const spyWasAccused = fresh.vote_accusation === fresh.spy_id;
+          await supabase.from("games").update({
+            status: "finished",
+            oddoneout_state: { ...fresh, phase: "results", winner: spyWasAccused ? "players" : "spy", win_reason: "voted_out" },
+          }).eq("id", game!.id);
+          return;
+        } else if (innocentCount >= majority || allVoted) {
+          await supabase.from("games").update({
+            oddoneout_state: { ...fresh, phase: "discussion", vote_accusation: undefined, vote_caller: undefined, votes: {} },
+          }).eq("id", game!.id);
+          return;
+        }
+      }
+    }
+
+    const t = setTimeout(processBotVotes, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, ooo?.phase, ooo?.vote_accusation, game?.id]);
+
   // ── Play again ──────────────────────────────────────────────────────────────
 
   async function handlePlayAgain() {
