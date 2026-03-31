@@ -499,7 +499,7 @@ export default function LobbyPage() {
                 <span className="text-3xl">🧮</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Math Race</p>
-                  <p className="text-xs text-[#A78BFA]">Race to solve math problems faster than everyone else</p>
+                  <p className="text-xs text-[#A78BFA]">Solve math problems as fast as you can</p>
                   <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">2–20 players · ~2–5 min</p>
                 </div>
               </button>
@@ -511,7 +511,7 @@ export default function LobbyPage() {
                 <span className="text-3xl">🎯</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Best Guess</p>
-                  <p className="text-xs text-[#A78BFA]">Guess the answer, then bet on who&apos;s closest</p>
+                  <p className="text-xs text-[#A78BFA]">Guess the answer and bet on the best one</p>
                   <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">2–20 players · ~15–20 min</p>
                 </div>
               </button>
@@ -523,7 +523,7 @@ export default function LobbyPage() {
                 <span className="text-3xl">🕵️</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Undercover</p>
-                  <p className="text-xs text-[#A78BFA]">Spies, moles, and social deduction — find the traitors before they sabotage your missions</p>
+                  <p className="text-xs text-[#A78BFA]">Detective, Godfather, Shadow — find the moles before they sabotage your missions</p>
                   <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">5–10 players · ~20–40 min</p>
                 </div>
               </button>
@@ -535,7 +535,7 @@ export default function LobbyPage() {
                 <span className="text-3xl">🔍</span>
                 <div className="text-left">
                   <p className="text-lg font-bold text-white">Odd One Out</p>
-                  <p className="text-xs text-[#A78BFA]">One player doesn&apos;t know the secret location. Find them before time runs out — or bluff your way through</p>
+                  <p className="text-xs text-[#A78BFA]">One player doesn&apos;t know the secret location. Find them or bluff your way through</p>
                   <p className="text-[10px] text-[#7C3AED]/60 mt-0.5">4–10 players · ~5–8 min</p>
                 </div>
               </button>
