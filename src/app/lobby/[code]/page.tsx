@@ -9,7 +9,6 @@ import {
 } from "@/lib/types";
 import { generateQuestions } from "@/lib/questions";
 import { generateTriviaQuestions } from "@/lib/trivia";
-import AvalonGuide from "@/components/AvalonGuide";
 import { pickRandomLocation } from "@/lib/locations";
 import { OddOneOutState } from "@/lib/types";
 
@@ -94,8 +93,6 @@ export default function LobbyPage() {
   const [wwCategory, setWwCategory] = useState<WWCategory>("mixed");
   const [starting, setStarting] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const [showGuide, setShowGuide] = useState(false);
 
   // Avalon settings
   const [avalonRoles, setAvalonRoles] = useState<AvalonRole[]>([]);
@@ -458,20 +455,11 @@ export default function LobbyPage() {
   // ── LOBBY (already joined) ──
   return (
     <div className="h-[100dvh] flex flex-col bg-[#0F0F23]">
-      {showGuide && <AvalonGuide onClose={() => setShowGuide(false)} />}
-      <div className="flex-1 overflow-y-auto px-4 pt-5 pb-3">
+<div className="flex-1 overflow-y-auto px-4 pt-5 pb-3">
         <div className="max-w-sm mx-auto">
           {/* Header + Code */}
           <div className="text-center mb-3 relative">
-            <button
-              type="button"
-              onClick={() => setShowGuide(true)}
-              className="absolute right-0 top-0 w-8 h-8 flex items-center justify-center rounded-full bg-[#1E1B4B] border border-[#7C3AED]/30 text-[#A78BFA] text-sm font-bold active:bg-[#312E81]"
-              aria-label="How to Play Undercover"
-            >
-              ?
-            </button>
-            <h1 className="text-lg font-bold text-white mb-1">Game Lobby</h1>
+<h1 className="text-lg font-bold text-white mb-1">Game Lobby</h1>
             <div className="bg-[#1E1B4B] border border-[#7C3AED]/30 rounded-xl px-5 py-2 inline-block">
               <p className="text-[10px] text-[#A78BFA] uppercase tracking-widest">Code</p>
               <p className="text-3xl font-black tracking-[0.3em] text-[#7C3AED]">{code}</p>
